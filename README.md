@@ -11,6 +11,22 @@ Bulk-buying grocery app: residents in a building consolidate their monthly groce
 
 See also: [Data Model](docs/data-model.md), [Tech Stack](docs/tech-stack.md)
 
+## Repo Structure
+
+Monorepo (pnpm workspaces):
+
+```
+apps/
+  resident-app/      Expo React Native
+  distributor-app/   Expo React Native
+  web/                Next.js (/vendor/*, /admin/*)
+  api/                NestJS
+packages/
+  shared-types/      TS interfaces/DTOs shared between api and clients
+  config/            shared eslint/tsconfig
+docs/                this documentation
+```
+
 ## Core Flow
 
 1. Residents add grocery items to a monthly list via mobile app, before a cutoff date.
