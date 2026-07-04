@@ -1,0 +1,18 @@
+import 'dotenv/config';
+import { DataSource, DataSourceOptions } from 'typeorm';
+import { Society } from '../society/entities/society.entity';
+import { SuperAdmin } from '../auth/entities/super-admin.entity';
+
+export const dataSourceOptions: DataSourceOptions = {
+  type: 'postgres',
+  host: process.env.DB_HOST ?? 'localhost',
+  port: Number(process.env.DB_PORT ?? 5432),
+  username: process.env.DB_USERNAME ?? 'bulkbasket',
+  password: process.env.DB_PASSWORD ?? 'bulkbasket',
+  database: process.env.DB_NAME ?? 'bulkbasket',
+  entities: [Society, SuperAdmin],
+  migrations: [__dirname + '/migrations/*.{ts,js}'],
+  synchronize: false,
+};
+
+export default new DataSource(dataSourceOptions);
