@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  DB_HOST: localhost
+  DB_PORT: 5432
+  DB_USERNAME: bulkbasket
+  DB_PASSWORD: bulkbasket
+  DB_NAME: bulkbasket
+  JWT_SECRET: ci-only-secret-not-for-real-envs
+  JWT_EXPIRES_IN: 1d
+  NODE_ENV: test
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: bulkbasket
+          POSTGRES_PASSWORD: bulkbasket
+          POSTGRES_DB: bulkbasket
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bulkbasket"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable pnpm via corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build
+
+      - name: Run migrations
+        run: pnpm --filter @bulkbasket/api migrate
+
+      - name: Seed super admin
+        run: pnpm --filter @bulkbasket/api seed
+        env:
+          SEED_SUPER_ADMIN_USERNAME: admin
+          SEED_SUPER_ADMIN_PASSWORD: ci-smoke-test-password
+
+      - name: Smoke test API
+        run: |
+          node apps/api/dist/main.js &
+          API_PID=$!
+          for i in $(seq 1 20); do
+            curl -sf http://localhost:3000/api/v1/health > /dev/null && break
+            sleep 1
+          done
+
+          TOKEN=$(curl -sf -X POST http://localhost:3000/api/v1/auth/super-admin/login \
+            -H "Content-Type: application/json" \
+            -d '{"username":"admin","password":"ci-smoke-test-password"}' | node -pe 'JSON.parse(require("fs").readFileSync(0)).accessToken')
+
+          curl -sf http://localhost:3000/api/v1/societies -H "Authorization: Bearer $TOKEN" > /dev/null
+
+          kill $API_PID
