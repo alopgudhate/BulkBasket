@@ -1,4 +1,4 @@
-# Vendor App (Web)
+# Vendor App (Mobile)
 
 **Bottom Navigation:** Live Bids, Order History, Packing & Delivery, Feedbacks
 
@@ -32,6 +32,19 @@
 ## 5. Feedback
 
 - Bid-wise and customer-wise.
+
+## 6. Notifications
+
+- Signup request received (ack) — email.
+- Signup verified/activated — push + in-app + email.
+- Bidding opened for a new cycle — push + in-app + email.
+- Bid submission deadline approaching — push + in-app.
+- Bid awarded (won) — push + in-app + email.
+- Bid awarded to someone else (lost) — in-app + email.
+- Cancellation escalation raised — in-app + email.
+- Cancellation resolved — in-app + email.
+- Feedback received — in-app.
+- See the full cross-role event catalog in [tech-stack.md](tech-stack.md#notifications).
 
 ## Notes
 

@@ -13,6 +13,14 @@
 - If the customer or vendor cancels the order: a call is made to both parties to ask if the vendor asked for direct payment, or what exactly the problem was — reason captured from both vendor and customer.
 - He's shown the flat's address and name only after that order is packed.
 
+## 2. Notifications
+
+- New society assignment — push + in-app + email.
+- Bulk shipment ready for receipt confirmation (vendor has delivered to the building office) — push + in-app.
+- Cancellation escalation raised — in-app.
+- Cancellation resolved — in-app.
+- See the full cross-role event catalog in [tech-stack.md](tech-stack.md#notifications).
+
 ## Notes
 
 - This is effectively the second stage of the hybrid delivery model: the vendor pre-packages per flat and hands off the bulk shipment to the building office; the distributor then carries out per-flat delivery, OTP/checkbox confirmation, and payment collection — see [vendor-flow.md](vendor-flow.md) and the core flow in [README.md](../README.md).
