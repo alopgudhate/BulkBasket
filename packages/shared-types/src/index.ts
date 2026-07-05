@@ -6,3 +6,4 @@ export * from './vendor';
 export * from './society-onboarding-request';
 export * from './resident';
 export * from './order-cycle';
+export * from './resident-order';

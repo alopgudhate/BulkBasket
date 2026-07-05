@@ -13,6 +13,8 @@ import { Notification } from '../notification/entities/notification.entity';
 import { Flat } from '../resident/entities/flat.entity';
 import { Resident } from '../resident/entities/resident.entity';
 import { OrderCycle } from '../order/entities/order-cycle.entity';
+import { ResidentOrder } from '../order/entities/resident-order.entity';
+import { ResidentOrderLineItem } from '../order/entities/resident-order-line-item.entity';
 
 export const dataSourceOptions: DataSourceOptions = {
   type: 'postgres',
@@ -35,6 +37,8 @@ export const dataSourceOptions: DataSourceOptions = {
     Flat,
     Resident,
     OrderCycle,
+    ResidentOrder,
+    ResidentOrderLineItem,
   ],
   migrations: [__dirname + '/migrations/*.{ts,js}'],
   synchronize: false,
