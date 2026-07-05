@@ -1,6 +1,10 @@
 import type {
+  CreateAssignmentRequest,
+  CreateDistributorRequest,
   CreateItemCategoryRequest,
   CreateItemVariantRequest,
+  Distributor,
+  DistributorSocietyAssignment,
   ItemCategory,
   ItemVariant,
   LoginResponse,
@@ -93,5 +97,33 @@ export function createItemVariant(payload: CreateItemVariantRequest) {
   return request<ItemVariant>('/item-variants', {
     method: 'POST',
     body: JSON.stringify(payload),
+  });
+}
+
+export function listDistributors() {
+  return request<Distributor[]>('/distributors');
+}
+
+export function createDistributor(payload: CreateDistributorRequest) {
+  return request<Distributor>('/distributors', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function listAssignments() {
+  return request<DistributorSocietyAssignment[]>('/distributor-society-assignments');
+}
+
+export function createAssignment(payload: CreateAssignmentRequest) {
+  return request<DistributorSocietyAssignment>('/distributor-society-assignments', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAssignment(id: string) {
+  return request<void>(`/distributor-society-assignments/${id}`, {
+    method: 'DELETE',
   });
 }

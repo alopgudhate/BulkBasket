@@ -6,6 +6,7 @@ import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { envValidationSchema } from './config/env.validation';
 import { dataSourceOptions } from './database/data-source';
+import { DistributorModule } from './distributor/distributor.module';
 import { SocietyModule } from './society/society.module';
 
 @Module({
@@ -21,6 +22,7 @@ import { SocietyModule } from './society/society.module';
     AuthModule,
     SocietyModule,
     CatalogModule,
+    DistributorModule,
   ],
   controllers: [AppController],
 })
