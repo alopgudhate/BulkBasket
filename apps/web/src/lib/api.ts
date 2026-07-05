@@ -1,5 +1,6 @@
 import type {
   ApproveSignupRequestRequest,
+  ApproveSocietyOnboardingRequestRequest,
   CreateAssignmentRequest,
   CreateDistributorRequest,
   CreateItemCategoryRequest,
@@ -11,6 +12,7 @@ import type {
   ItemVariant,
   LoginResponse,
   Society,
+  SocietyOnboardingRequest,
   SuperAdminLoginRequest,
   UpdateSocietyRequest,
   Vendor,
@@ -157,5 +159,25 @@ export function createVendor(payload: CreateVendorRequest) {
   return request<Vendor>('/vendors', {
     method: 'POST',
     body: JSON.stringify(payload),
+  });
+}
+
+export function listSocietyOnboardingRequests() {
+  return request<SocietyOnboardingRequest[]>('/society-onboarding-requests');
+}
+
+export function approveSocietyOnboardingRequest(
+  id: string,
+  payload: ApproveSocietyOnboardingRequestRequest,
+) {
+  return request<Society>(`/society-onboarding-requests/${id}/approve`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function rejectSocietyOnboardingRequest(id: string) {
+  return request<SocietyOnboardingRequest>(`/society-onboarding-requests/${id}/reject`, {
+    method: 'POST',
   });
 }

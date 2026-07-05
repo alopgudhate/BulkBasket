@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { DataSource, DataSourceOptions } from 'typeorm';
 import { Society } from '../society/entities/society.entity';
+import { SocietyOnboardingRequest } from '../society/entities/society-onboarding-request.entity';
 import { SuperAdmin } from '../auth/entities/super-admin.entity';
 import { ItemCategory } from '../catalog/entities/item-category.entity';
 import { ItemVariant } from '../catalog/entities/item-variant.entity';
@@ -19,6 +20,7 @@ export const dataSourceOptions: DataSourceOptions = {
   database: process.env.DB_NAME ?? 'bulkbasket',
   entities: [
     Society,
+    SocietyOnboardingRequest,
     SuperAdmin,
     ItemCategory,
     ItemVariant,
