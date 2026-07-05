@@ -8,6 +8,7 @@ import { envValidationSchema } from './config/env.validation';
 import { dataSourceOptions } from './database/data-source';
 import { DistributorModule } from './distributor/distributor.module';
 import { NotificationModule } from './notification/notification.module';
+import { OrderModule } from './order/order.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { ResidentModule } from './resident/resident.module';
 import { SocietyModule } from './society/society.module';
@@ -31,6 +32,7 @@ import { VendorModule } from './vendor/vendor.module';
     NotificationModule,
     RealtimeModule,
     ResidentModule,
+    OrderModule,
   ],
   controllers: [AppController],
 })

@@ -12,6 +12,8 @@ import type {
   ItemCategory,
   ItemVariant,
   LoginResponse,
+  OpenOrderCycleRequest,
+  OrderCycle,
   Resident,
   Society,
   SocietyOnboardingRequest,
@@ -198,5 +200,16 @@ export function approveFlatMapping(id: string) {
 export function rejectFlatMapping(id: string) {
   return request<void>(`/residents/${id}/reject-flat-mapping`, {
     method: 'POST',
+  });
+}
+
+export function listOrderCycles(societyId: string) {
+  return request<OrderCycle[]>(`/order-cycles?societyId=${societyId}`);
+}
+
+export function openOrderCycle(payload: OpenOrderCycleRequest) {
+  return request<OrderCycle>('/order-cycles', {
+    method: 'POST',
+    body: JSON.stringify(payload),
   });
 }

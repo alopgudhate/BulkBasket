@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Society } from '@bulkbasket/shared-types';
-import { createSociety, getToken, listSocieties, updateSociety } from '@/lib/api';
+import type { OrderCycle, Society } from '@bulkbasket/shared-types';
+import { createSociety, getToken, listOrderCycles, listSocieties, openOrderCycle, updateSociety } from '@/lib/api';
 
 type EditForm = { name: string; address: string; pincode: string; cutoffDayOfMonth: string; status: string };
 
@@ -27,6 +27,8 @@ export default function AdminSocietiesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<EditForm | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [openCycleBySociety, setOpenCycleBySociety] = useState<Record<string, OrderCycle | undefined>>({});
+  const [openingCycleFor, setOpeningCycleFor] = useState<string | null>(null);
 
   useEffect(() => {
     if (!getToken()) {
@@ -39,12 +41,33 @@ export default function AdminSocietiesPage() {
   async function refresh() {
     setLoading(true);
     try {
-      setSocieties(await listSocieties());
+      const data = await listSocieties();
+      setSocieties(data);
       setError(null);
+
+      const cycleEntries = await Promise.all(
+        data.map(async (society) => {
+          const cycles = await listOrderCycles(society.id);
+          return [society.id, cycles.find((c) => c.status === 'open')] as const;
+        }),
+      );
+      setOpenCycleBySociety(Object.fromEntries(cycleEntries));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load societies');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleOpenCycle(societyId: string) {
+    setOpeningCycleFor(societyId);
+    try {
+      await openOrderCycle({ societyId });
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to open new cycle');
+    } finally {
+      setOpeningCycleFor(null);
     }
   }
 
@@ -146,6 +169,7 @@ export default function AdminSocietiesPage() {
               <th style={{ textAlign: 'left' }}>Pincode</th>
               <th style={{ textAlign: 'left' }}>Cutoff day</th>
               <th style={{ textAlign: 'left' }}>Status</th>
+              <th style={{ textAlign: 'left' }}>Cycle</th>
               <th style={{ textAlign: 'left' }}>Actions</th>
             </tr>
           </thead>
@@ -189,6 +213,7 @@ export default function AdminSocietiesPage() {
                       <option value="inactive">inactive</option>
                     </select>
                   </td>
+                  <td />
                   <td>
                     <button onClick={() => saveEdit(society.id)} disabled={savingEdit}>
                       {savingEdit ? 'Saving…' : 'Save'}
@@ -206,7 +231,20 @@ export default function AdminSocietiesPage() {
                   <td>{society.cutoffDayOfMonth}</td>
                   <td>{society.status}</td>
                   <td>
+                    {openCycleBySociety[society.id]
+                      ? `Open (${openCycleBySociety[society.id]?.cycleMonth})`
+                      : 'None'}
+                  </td>
+                  <td>
                     <button onClick={() => startEdit(society)}>Edit</button>
+                    {!openCycleBySociety[society.id] && (
+                      <button
+                        onClick={() => handleOpenCycle(society.id)}
+                        disabled={openingCycleFor === society.id}
+                      >
+                        {openingCycleFor === society.id ? 'Opening…' : 'Open new cycle'}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ),

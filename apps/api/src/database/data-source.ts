@@ -12,6 +12,7 @@ import { VendorSignupRequest } from '../vendor/entities/vendor-signup-request.en
 import { Notification } from '../notification/entities/notification.entity';
 import { Flat } from '../resident/entities/flat.entity';
 import { Resident } from '../resident/entities/resident.entity';
+import { OrderCycle } from '../order/entities/order-cycle.entity';
 
 export const dataSourceOptions: DataSourceOptions = {
   type: 'postgres',
@@ -33,6 +34,7 @@ export const dataSourceOptions: DataSourceOptions = {
     Notification,
     Flat,
     Resident,
+    OrderCycle,
   ],
   migrations: [__dirname + '/migrations/*.{ts,js}'],
   synchronize: false,
