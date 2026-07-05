@@ -16,6 +16,7 @@
     "rootDir": "./src",
     "incremental": true,
     "skipLibCheck": true,
+    "types": ["node"],
     "strictNullChecks": true,
     "strictPropertyInitialization": false,
     "forceConsistentCasingInFileNames": true,
