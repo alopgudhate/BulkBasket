@@ -8,6 +8,7 @@ import { envValidationSchema } from './config/env.validation';
 import { dataSourceOptions } from './database/data-source';
 import { DistributorModule } from './distributor/distributor.module';
 import { SocietyModule } from './society/society.module';
+import { VendorModule } from './vendor/vendor.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { SocietyModule } from './society/society.module';
     SocietyModule,
     CatalogModule,
     DistributorModule,
+    VendorModule,
   ],
   controllers: [AppController],
 })

@@ -6,6 +6,8 @@ import { ItemCategory } from '../catalog/entities/item-category.entity';
 import { ItemVariant } from '../catalog/entities/item-variant.entity';
 import { Distributor } from '../distributor/entities/distributor.entity';
 import { DistributorSocietyAssignment } from '../distributor/entities/distributor-society-assignment.entity';
+import { Vendor } from '../vendor/entities/vendor.entity';
+import { VendorSignupRequest } from '../vendor/entities/vendor-signup-request.entity';
 
 export const dataSourceOptions: DataSourceOptions = {
   type: 'postgres',
@@ -21,6 +23,8 @@ export const dataSourceOptions: DataSourceOptions = {
     ItemVariant,
     Distributor,
     DistributorSocietyAssignment,
+    Vendor,
+    VendorSignupRequest,
   ],
   migrations: [__dirname + '/migrations/*.{ts,js}'],
   synchronize: false,
