@@ -2,4 +2,4 @@
 
 React Native (Expo) — see [docs/resident-flow.md](../../docs/resident-flow.md).
 
-Not yet scaffolded. Will be initialized with `npx create-expo-app@latest .`
+Dev: `pnpm --filter @bulkbasket/resident-app web` (needs the API running — see [apps/api/README.md](../api/README.md)). Verified in this sandbox via Expo's web output (no iOS/Android simulator available here); native builds are untested.
