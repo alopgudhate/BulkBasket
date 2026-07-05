@@ -1,4 +1,9 @@
-import type { LoginResponse, Society, SuperAdminLoginRequest } from '@bulkbasket/shared-types';
+import type {
+  LoginResponse,
+  Society,
+  SuperAdminLoginRequest,
+  UpdateSocietyRequest,
+} from '@bulkbasket/shared-types';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
 const TOKEN_KEY = 'bulkbasket_admin_token';
@@ -58,6 +63,13 @@ export function createSociety(payload: {
 }) {
   return request<Society>('/societies', {
     method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateSociety(id: string, payload: UpdateSocietyRequest) {
+  return request<Society>(`/societies/${id}`, {
+    method: 'PATCH',
     body: JSON.stringify(payload),
   });
 }
