@@ -2,6 +2,8 @@ import 'dotenv/config';
 import { DataSource, DataSourceOptions } from 'typeorm';
 import { Society } from '../society/entities/society.entity';
 import { SuperAdmin } from '../auth/entities/super-admin.entity';
+import { ItemCategory } from '../catalog/entities/item-category.entity';
+import { ItemVariant } from '../catalog/entities/item-variant.entity';
 
 export const dataSourceOptions: DataSourceOptions = {
   type: 'postgres',
@@ -10,7 +12,7 @@ export const dataSourceOptions: DataSourceOptions = {
   username: process.env.DB_USERNAME ?? 'bulkbasket',
   password: process.env.DB_PASSWORD ?? 'bulkbasket',
   database: process.env.DB_NAME ?? 'bulkbasket',
-  entities: [Society, SuperAdmin],
+  entities: [Society, SuperAdmin, ItemCategory, ItemVariant],
   migrations: [__dirname + '/migrations/*.{ts,js}'],
   synchronize: false,
 };

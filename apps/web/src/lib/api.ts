@@ -1,4 +1,8 @@
 import type {
+  CreateItemCategoryRequest,
+  CreateItemVariantRequest,
+  ItemCategory,
+  ItemVariant,
   LoginResponse,
   Society,
   SuperAdminLoginRequest,
@@ -70,6 +74,24 @@ export function createSociety(payload: {
 export function updateSociety(id: string, payload: UpdateSocietyRequest) {
   return request<Society>(`/societies/${id}`, {
     method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function listItemCategories() {
+  return request<ItemCategory[]>('/item-categories');
+}
+
+export function createItemCategory(payload: CreateItemCategoryRequest) {
+  return request<ItemCategory>('/item-categories', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createItemVariant(payload: CreateItemVariantRequest) {
+  return request<ItemVariant>('/item-variants', {
+    method: 'POST',
     body: JSON.stringify(payload),
   });
 }

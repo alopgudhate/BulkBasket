@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AuthModule } from './auth/auth.module';
+import { CatalogModule } from './catalog/catalog.module';
 import { envValidationSchema } from './config/env.validation';
 import { dataSourceOptions } from './database/data-source';
 import { SocietyModule } from './society/society.module';
@@ -19,6 +20,7 @@ import { SocietyModule } from './society/society.module';
     }),
     AuthModule,
     SocietyModule,
+    CatalogModule,
   ],
   controllers: [AppController],
 })
