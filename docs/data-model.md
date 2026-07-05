@@ -87,6 +87,10 @@ Based on the decisions in [README.md](../README.md). Relational (Postgres-shaped
 ### Feedback
 - `id`, `type` (`bid` / `customer`), `bid_id` (FK, nullable), `resident_order_id` (FK, nullable), `vendor_id` (FK), `rating`, `comment`, `created_at`
 
+### Notification
+- `id`, `user_id` (FK, polymorphic across Resident/Vendor/Distributor/Super Admin), `event_type` (e.g. `cutoff_reminder`, `bid_awarded`, `delivery_completed` — see catalog in [tech-stack.md](tech-stack.md#notifications)), `channel` (`email` / `push` / `in_app`), `related_entity_type`, `related_entity_id`, `subject`, `body`, `status` (`pending` / `sent` / `failed`), `read_at` (nullable, in-app only), `created_at`, `sent_at`
+- One row per channel per event per user — e.g. "bid awarded" for a vendor produces separate `push` and `in_app` rows so each channel's delivery/read status is tracked independently. The `in_app` row is what backs each app's notification list/bell.
+
 ## Key relationships at a glance
 
 ```mermaid
@@ -129,6 +133,10 @@ erDiagram
     DELIVERY ||--o{ CANCELLATION_REPORT : "may raise"
     BID ||--o{ FEEDBACK : "rated via"
     VENDOR ||--o{ FEEDBACK : receives
+
+    RESIDENT_USER ||--o{ NOTIFICATION : receives
+    VENDOR ||--o{ NOTIFICATION : receives
+    DISTRIBUTOR ||--o{ NOTIFICATION : receives
 ```
 
 Plain-text summary, in case Mermaid isn't rendering in your viewer:
@@ -143,6 +151,7 @@ OrderCycle + Society ──1 BulkReceipt (Vendor → Distributor handoff)
 ResidentOrder 1──1 Delivery ──* DeliveryLineItem ──1 ItemVariant
 Delivery 1──1 Bill 1──1 Payment
 Society *──* Distributor (via DistributorSocietyAssignment)
+User (any role) 1──* Notification (one row per channel per event)
 ```
 
 ## Notes on scope deferred to v2

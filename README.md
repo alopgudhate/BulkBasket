@@ -5,11 +5,11 @@ Bulk-buying grocery app: residents in a building consolidate their monthly groce
 ## Roles
 
 - [Resident / Customer](docs/resident-flow.md) — mobile app
-- [Vendor](docs/vendor-flow.md) — web
+- [Vendor](docs/vendor-flow.md) — mobile app
 - [Distributor](docs/distributor-flow.md) — mobile app
 - [Super Admin](docs/superadmin-flow.md) — web
 
-See also: [Data Model](docs/data-model.md), [Tech Stack](docs/tech-stack.md)
+See also: [Data Model](docs/data-model.md), [Tech Stack](docs/tech-stack.md), [Build Plan](docs/build-plan.md)
 
 ## Repo Structure
 
@@ -19,7 +19,8 @@ Monorepo (pnpm workspaces):
 apps/
   resident-app/      Expo React Native
   distributor-app/   Expo React Native
-  web/                Next.js (/vendor/*, /admin/*)
+  vendor-app/         Expo React Native
+  web/                Next.js (/admin/*)
   api/                NestJS
 packages/
   shared-types/      TS interfaces/DTOs shared between api and clients
@@ -52,6 +53,7 @@ docs/                this documentation
 - **Multi-vendor splitting**: out of scope for MVP — always exactly one winning vendor per building order.
 - **Resident identity**: one user account per flat (not per individual resident), which can be logged into multiple devices/phones simultaneously.
 - **Tax/invoicing (GST-compliant)**: deferred, out of scope for MVP.
+- **Notifications**: three channels — email, push (Expo), and in-app (stored, per-user records) — fanned out by a single Notification Service module in the Node API per business event. Reverses the earlier MVP call to drop email; see the event catalog in [tech-stack.md](docs/tech-stack.md#notifications).
 
 - **Bidding mechanics**: vendors bid per item; the vendor whose summed total across all items is lowest wins the consolidated order (subject to Super Admin's flexible override per the vendor-scoring decision above).
 

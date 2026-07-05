@@ -8,13 +8,15 @@ Goal: build on a relational data model that matches [data-model.md](data-model.m
 flowchart LR
     RES[Resident App]
     DIST[Distributor App]
-    VEND[Vendor Web]
+    VEND[Vendor App]
     ADMIN[Super Admin Web]
 
     API[[Node API]]
+    NOTIF[[Notification Service]]
     PG[(Postgres)]
 
     SMS[Msg91]
+    EMAIL[SMTP / Email Provider]
     PUSH[Expo Push]
 
     RES --> API
@@ -23,8 +25,11 @@ flowchart LR
     ADMIN --> API
 
     API --> PG
-    API --> SMS
-    API --> PUSH
+    API --> NOTIF
+    NOTIF --> SMS
+    NOTIF --> EMAIL
+    NOTIF --> PUSH
+    NOTIF -.->|in-app notification records| PG
     DIST -.->|shows UPI QR, marks paid manually| RES
 ```
 
@@ -32,31 +37,33 @@ flowchart LR
 
 | Block | Tech |
 |---|---|
-| Resident App, Distributor App | React Native (Expo) |
-| Vendor Web, Super Admin Web | Next.js, role-gated routes |
+| Resident App, Distributor App, Vendor App | React Native (Expo) |
+| Super Admin Web | Next.js |
 | Node API | NestJS, Dockerized, owns Auth (JWT) + Realtime (Socket.io / Postgres `LISTEN-NOTIFY`) |
+| Notification Service | NestJS module within the same API (not a separate deployable) — fans out one event to email/push/in-app |
 | Postgres | Plain SQL, no vendor-specific extensions |
 | Msg91 | OTP for resident/vendor/distributor login & delivery confirmation |
+| SMTP / Email Provider | Event-driven email notifications (see [Notifications](#notifications)) |
 | Expo Push | Cutoff reminders, bid-result, delivery-status notifications |
 | Payment | No gateway — distributor shows a static UPI QR/ID, resident pays directly bank-to-bank, distributor manually marks the bill as paid in-app |
 
-**Flow summary**: all four clients talk only to the Node API — never directly to Postgres or any external service. The API is the single place where business rules live (bill computed only after rejection-marking, lowest bid wins unless Super Admin overrides, etc.), so nothing is duplicated across the four client apps.
+**Flow summary**: all four clients talk only to the Node API — never directly to Postgres or any external service. The API is the single place where business rules live (bill computed only after rejection-marking, lowest bid wins unless Super Admin overrides, etc.), so nothing is duplicated across the four client apps. The Notification Service is a module inside that same API (not a separate microservice) — when a business event fires (order awarded, delivery completed, etc.) it decides which channels (email/push/in-app) apply and fans out accordingly.
 
-## Mobile — Resident + Distributor apps
+## Mobile — Resident + Distributor + Vendor apps
 
 **React Native via Expo (managed workflow)**
 
 - One codebase, ships to both iOS and Android.
 - EAS handles builds/signing without needing local Xcode/Android Studio setup.
 - Good first-class support for push notifications, OTP-style flows, and camera (useful later for delivery proof).
-- Two separate Expo apps (Resident, Distributor) rather than one app with role-switching — they have very different navs and a resident should never accidentally see distributor screens.
+- Three separate Expo apps (Resident, Distributor, Vendor) rather than one app with role-switching — they have very different navs and a user should never accidentally see another role's screens.
 
-## Web — Vendor + Super Admin
+## Web — Super Admin
 
-**Next.js (single app, role-gated routing)**
+**Next.js (single app, single role)**
 
-- One deployable web app with two route groups (`/vendor/*`, `/admin/*`), gated by role on login — avoids standing up two separate web projects for MVP.
-- Vendor's bidding screens (many numeric line items) and Super Admin's onboarding forms are both naturally desktop/form-heavy — web is the right fit, as already decided.
+- One deployable web app with an `/admin/*` route group.
+- Super Admin's onboarding forms are naturally desktop/form-heavy — web is the right fit, as already decided.
 
 ## Backend + Database
 
@@ -79,9 +86,38 @@ flowchart LR
 
 ## Notifications
 
-- **SMS/OTP**: Msg91 — used for all OTP needs (resident login/signup, vendor login, distributor delivery-OTP). One provider for everything, no separate email/SMTP layer.
-- **Email**: dropped for MVP. Vendor onboarding already involves a manual phone reach-out for verification, so a written email confirmation isn't load-bearing — SMS covers it.
-- **Push**: Expo push notifications (free, built into the Expo stack) — for cutoff-date reminders, bid-result notices, and delivery-status updates.
+Three channels, fanned out by a single **Notification Service** module in the Node API — one business event (e.g. "bid awarded") can trigger email + push + in-app together, so no client re-implements this logic.
+
+- **SMS/OTP**: Msg91 — OTP only (resident login/signup, vendor login, distributor delivery-OTP). Unchanged.
+- **Email**: reinstated for MVP (previously dropped) — used for the event catalog below. Provider TBD (SMTP or a transactional email API such as SES/Postmark/SendGrid); NestJS module stays provider-agnostic behind an interface.
+- **Push**: Expo push notifications (free, built into the Expo stack) — time-sensitive/mobile-relevant events (cutoff reminders, bid results, delivery status).
+- **In-app**: a stored `Notification` record per user (see [data-model.md](data-model.md#notification)), surfaced as a notification list/bell in each app — the record of truth even when push/email delivery fails or is disabled.
+
+### Event catalog (who gets notified, on what)
+
+| Event | Resident | Vendor | Distributor | Super Admin |
+|---|---|---|---|---|
+| Cutoff approaching (order not yet submitted) | Push, in-app | | | |
+| Order submitted (confirmation) | In-app, email | | | |
+| Bidding opened for a cycle | | Push, in-app, email | | |
+| Bid submission deadline approaching | | Push, in-app | | |
+| Bid awarded — won | | Push, in-app, email | | |
+| Bid awarded — lost | | In-app, email | | |
+| Order awarded (vendor selected for the building) | In-app, email | | | |
+| Vendor signup request received | | Email (ack) | | In-app, email |
+| Vendor signup verified/activated | | Push, in-app, email | | |
+| New society assigned | | | Push, in-app, email | |
+| Bulk shipment ready for receipt confirmation | | | Push, in-app | |
+| Bulk receipt discrepancy flagged | | | | In-app, email |
+| Delivery completed / bill computed | In-app, email | | | |
+| Item(s) rejected at delivery (bill adjusted) | In-app, email | | | |
+| Payment marked paid | In-app, email | | | |
+| Cancellation raised (escalation) | In-app | In-app, email | In-app | In-app, email |
+| Cancellation resolved | In-app, email | In-app, email | In-app | |
+| Feedback request (post-delivery) | In-app | | | |
+| Feedback received | | In-app | | |
+
+Delivery OTPs stay on SMS (Msg91), not email/push — unchanged from today.
 
 ## Hosting
 
