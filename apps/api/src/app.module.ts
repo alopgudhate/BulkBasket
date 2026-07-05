@@ -9,6 +9,7 @@ import { dataSourceOptions } from './database/data-source';
 import { DistributorModule } from './distributor/distributor.module';
 import { NotificationModule } from './notification/notification.module';
 import { RealtimeModule } from './realtime/realtime.module';
+import { ResidentModule } from './resident/resident.module';
 import { SocietyModule } from './society/society.module';
 import { VendorModule } from './vendor/vendor.module';
 
@@ -29,6 +30,7 @@ import { VendorModule } from './vendor/vendor.module';
     VendorModule,
     NotificationModule,
     RealtimeModule,
+    ResidentModule,
   ],
   controllers: [AppController],
 })

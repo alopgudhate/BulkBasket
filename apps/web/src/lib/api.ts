@@ -8,9 +8,11 @@ import type {
   CreateVendorRequest,
   Distributor,
   DistributorSocietyAssignment,
+  FlatMappingStatus,
   ItemCategory,
   ItemVariant,
   LoginResponse,
+  Resident,
   Society,
   SocietyOnboardingRequest,
   SuperAdminLoginRequest,
@@ -178,6 +180,23 @@ export function approveSocietyOnboardingRequest(
 
 export function rejectSocietyOnboardingRequest(id: string) {
   return request<SocietyOnboardingRequest>(`/society-onboarding-requests/${id}/reject`, {
+    method: 'POST',
+  });
+}
+
+export function listResidents(flatMappingStatus?: FlatMappingStatus) {
+  const query = flatMappingStatus ? `?flatMappingStatus=${flatMappingStatus}` : '';
+  return request<Resident[]>(`/residents${query}`);
+}
+
+export function approveFlatMapping(id: string) {
+  return request<Resident>(`/residents/${id}/approve-flat-mapping`, {
+    method: 'POST',
+  });
+}
+
+export function rejectFlatMapping(id: string) {
+  return request<void>(`/residents/${id}/reject-flat-mapping`, {
     method: 'POST',
   });
 }

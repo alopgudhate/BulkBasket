@@ -10,6 +10,8 @@ import { DistributorSocietyAssignment } from '../distributor/entities/distributo
 import { Vendor } from '../vendor/entities/vendor.entity';
 import { VendorSignupRequest } from '../vendor/entities/vendor-signup-request.entity';
 import { Notification } from '../notification/entities/notification.entity';
+import { Flat } from '../resident/entities/flat.entity';
+import { Resident } from '../resident/entities/resident.entity';
 
 export const dataSourceOptions: DataSourceOptions = {
   type: 'postgres',
@@ -29,6 +31,8 @@ export const dataSourceOptions: DataSourceOptions = {
     Vendor,
     VendorSignupRequest,
     Notification,
+    Flat,
+    Resident,
   ],
   migrations: [__dirname + '/migrations/*.{ts,js}'],
   synchronize: false,
