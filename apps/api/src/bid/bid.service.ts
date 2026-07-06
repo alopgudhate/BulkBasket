@@ -235,6 +235,30 @@ export class BidService {
     });
   }
 
+  // "Closed" bids for the vendor's history tab — every bid this vendor has
+  // placed where bidding is no longer open, whether it was awarded to them
+  // or not. Active/still-biddable cycles are deliberately excluded here;
+  // those come from listOpenForBiddingWithMyStatus instead.
+  async findMyClosedBids(vendorId: string): Promise<Bid[]> {
+    const bids = await this.bidRepository.find({
+      where: { vendorId },
+      relations: {
+        lineItems: { itemVariant: true },
+        orderCycle: { society: true },
+      },
+      order: { createdAt: 'DESC' },
+    });
+    const now = Date.now();
+    return bids.filter((bid) => {
+      const cycle = bid.orderCycle;
+      return (
+        cycle.status !== OrderCycleStatus.BIDDING ||
+        (cycle.biddingDeadlineAt !== null &&
+          cycle.biddingDeadlineAt.getTime() <= now)
+      );
+    });
+  }
+
   findAllForCycle(orderCycleId: string): Promise<Bid[]> {
     return this.bidRepository.find({
       where: { orderCycleId },

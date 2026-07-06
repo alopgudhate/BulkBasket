@@ -20,6 +20,8 @@ export interface BidOrderCycleSummary {
   id: string;
   cycleMonth: string;
   biddingDeadlineAt: string | null;
+  status?: string;
+  society?: { id: string; name: string };
 }
 
 export interface Bid {

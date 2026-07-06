@@ -153,12 +153,16 @@ export class OrderCycleService {
     await this.orderCycleRepository.save(cycle);
   }
 
+  // Deadline check matters here (not just status = BIDDING): a cycle that
+  // received zero bids stays in BIDDING forever since auto-award has nothing
+  // to award, so without this it would show as "active" indefinitely.
   findOpenForBiddingByPincode(pincode: string): Promise<OrderCycle[]> {
     return this.orderCycleRepository
       .createQueryBuilder('cycle')
       .innerJoinAndSelect('cycle.society', 'society')
       .where('cycle.status = :status', { status: OrderCycleStatus.BIDDING })
       .andWhere('society.pincode = :pincode', { pincode })
+      .andWhere('cycle.biddingDeadlineAt > :now', { now: new Date() })
       .orderBy('cycle.biddingDeadlineAt', 'ASC')
       .getMany();
   }

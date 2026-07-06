@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { OpenForBiddingItem } from '@bulkbasket/shared-types';
+import type { Bid, OpenForBiddingItem } from '@bulkbasket/shared-types';
 import type { LiveBidsStackParamList } from '../navigation';
-import { listOpenForBidding } from '../api';
+import { listMyClosedBids, listOpenForBidding } from '../api';
 import { useAuth } from '../AuthContext';
 import { connectSocket } from '../socket';
 
@@ -22,14 +22,23 @@ const STATUS_LABEL: Record<OpenForBiddingItem['myBidStatus'], string> = {
   submitted: 'Submitted',
 };
 
+const CLOSED_STATUS_LABEL: Record<Bid['status'], string> = {
+  won: 'Awarded to you',
+  lost: 'Not awarded',
+  submitted: 'Bidding closed',
+  in_progress: 'Bidding closed — not submitted',
+};
+
 export default function LiveBidsScreen({ navigation }: Props) {
   const { token } = useAuth();
+  const [tab, setTab] = useState<'active' | 'closed'>('active');
   const [cycles, setCycles] = useState<OpenForBiddingItem[]>([]);
   const [closedCycleIds, setClosedCycleIds] = useState<Set<string>>(new Set());
+  const [closedBids, setClosedBids] = useState<Bid[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
+  const refreshActive = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -42,9 +51,26 @@ export default function LiveBidsScreen({ navigation }: Props) {
     }
   }, []);
 
+  const refreshClosed = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const items = await listMyClosedBids();
+      setClosedBids(items);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load closed bids');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    if (tab === 'active') {
+      refreshActive();
+    } else {
+      refreshClosed();
+    }
+  }, [tab, refreshActive, refreshClosed]);
 
   useEffect(() => {
     if (!token) return;
@@ -68,54 +94,92 @@ export default function LiveBidsScreen({ navigation }: Props) {
     }
   }, [token, cycles]);
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <Text>Loading…</Text>
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.error}>{error}</Text>
-      </View>
-    );
-  }
-
   return (
     <View style={styles.container}>
-      <FlatList
-        data={cycles}
-        keyExtractor={(item) => item.orderCycleId}
-        ListEmptyComponent={<Text style={styles.empty}>No cycles open for bidding right now.</Text>}
-        renderItem={({ item }) => {
-          const isClosed = closedCycleIds.has(item.orderCycleId);
-          return (
+      <View style={styles.tabBar}>
+        <TouchableOpacity
+          testID="tab-active"
+          style={[styles.tabButton, tab === 'active' && styles.tabButtonActive]}
+          onPress={() => setTab('active')}
+        >
+          <Text style={[styles.tabText, tab === 'active' && styles.tabTextActive]}>Active</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          testID="tab-closed"
+          style={[styles.tabButton, tab === 'closed' && styles.tabButtonActive]}
+          onPress={() => setTab('closed')}
+        >
+          <Text style={[styles.tabText, tab === 'closed' && styles.tabTextActive]}>Closed</Text>
+        </TouchableOpacity>
+      </View>
+
+      {loading ? (
+        <View style={styles.center}>
+          <Text>Loading…</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.center}>
+          <Text style={styles.error}>{error}</Text>
+        </View>
+      ) : tab === 'active' ? (
+        <FlatList
+          data={cycles}
+          keyExtractor={(item) => item.orderCycleId}
+          ListEmptyComponent={<Text style={styles.empty}>No cycles open for bidding right now.</Text>}
+          renderItem={({ item }) => {
+            const isClosed = closedCycleIds.has(item.orderCycleId);
+            return (
+              <TouchableOpacity
+                testID={`cycle-${item.orderCycleId}`}
+                style={styles.row}
+                onPress={() =>
+                  navigation.navigate('BidDetails', {
+                    orderCycleId: item.orderCycleId,
+                    societyName: item.societyName,
+                    cycleMonth: item.cycleMonth,
+                  })
+                }
+              >
+                <Text style={styles.societyName}>{item.societyName}</Text>
+                <Text style={styles.meta}>{item.cycleMonth}</Text>
+                <View style={styles.metaRow}>
+                  <Text style={styles.badge}>{STATUS_LABEL[item.myBidStatus]}</Text>
+                  <Text style={styles.meta}>
+                    {isClosed ? 'closed' : daysLeft(item.biddingDeadlineAt)}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            );
+          }}
+        />
+      ) : (
+        <FlatList
+          data={closedBids}
+          keyExtractor={(item) => item.id}
+          ListEmptyComponent={<Text style={styles.empty}>No closed bids yet.</Text>}
+          renderItem={({ item }) => (
             <TouchableOpacity
-              testID={`cycle-${item.orderCycleId}`}
+              testID={`closed-bid-${item.id}`}
               style={styles.row}
               onPress={() =>
                 navigation.navigate('BidDetails', {
                   orderCycleId: item.orderCycleId,
-                  societyName: item.societyName,
-                  cycleMonth: item.cycleMonth,
+                  societyName: item.orderCycle.society?.name ?? '',
+                  cycleMonth: item.orderCycle.cycleMonth,
+                  closedBid: item,
                 })
               }
             >
-              <Text style={styles.societyName}>{item.societyName}</Text>
-              <Text style={styles.meta}>{item.cycleMonth}</Text>
+              <Text style={styles.societyName}>{item.orderCycle.society?.name}</Text>
+              <Text style={styles.meta}>{item.orderCycle.cycleMonth}</Text>
               <View style={styles.metaRow}>
-                <Text style={styles.badge}>{STATUS_LABEL[item.myBidStatus]}</Text>
-                <Text style={styles.meta}>
-                  {isClosed ? 'closed' : daysLeft(item.biddingDeadlineAt)}
-                </Text>
+                <Text style={styles.badge}>{CLOSED_STATUS_LABEL[item.status]}</Text>
+                <Text style={styles.meta}>Total: {item.totalAmount}</Text>
               </View>
             </TouchableOpacity>
-          );
-        }}
-      />
+          )}
+        />
+      )}
     </View>
   );
 }
@@ -130,4 +194,9 @@ const styles = StyleSheet.create({
   meta: { color: '#666', marginTop: 2 },
   metaRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
   badge: { color: '#2563eb', fontWeight: '600' },
+  tabBar: { flexDirection: 'row', marginBottom: 12, backgroundColor: '#f1f5f9', borderRadius: 8, padding: 4 },
+  tabButton: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 6 },
+  tabButtonActive: { backgroundColor: '#fff' },
+  tabText: { color: '#666', fontWeight: '600' },
+  tabTextActive: { color: '#111' },
 });

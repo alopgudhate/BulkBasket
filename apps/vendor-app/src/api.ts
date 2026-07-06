@@ -86,7 +86,7 @@ export function submitBid(orderCycleId: string) {
   });
 }
 
-export function listMyBids() {
+export function listMyClosedBids() {
   return request<Bid[]>('/bids');
 }
 
@@ -105,9 +105,14 @@ export function getPackingList(orderCycleId: string) {
   return request<PackingOrderItem[]>(`/packing/cycles/${encodeURIComponent(orderCycleId)}`);
 }
 
-export function setOrderPacked(orderCycleId: string, residentOrderId: string, packed: boolean) {
+export function setItemPacked(
+  orderCycleId: string,
+  residentOrderId: string,
+  lineItemId: string,
+  packed: boolean,
+) {
   return request<PackingOrderItem[]>(
-    `/packing/cycles/${encodeURIComponent(orderCycleId)}/orders/${encodeURIComponent(residentOrderId)}`,
+    `/packing/cycles/${encodeURIComponent(orderCycleId)}/orders/${encodeURIComponent(residentOrderId)}/items/${encodeURIComponent(lineItemId)}`,
     {
       method: 'PUT',
       body: JSON.stringify({ packed }),

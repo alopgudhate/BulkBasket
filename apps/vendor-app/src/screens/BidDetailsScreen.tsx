@@ -20,17 +20,28 @@ function timeLeft(deadline: string | null | undefined): string {
 }
 
 export default function BidDetailsScreen({ route }: Props) {
-  const { orderCycleId, societyName, cycleMonth } = route.params;
+  const { orderCycleId, societyName, cycleMonth, closedBid } = route.params;
   const { token } = useAuth();
-  const [bid, setBid] = useState<Bid | null>(null);
+  const [bid, setBid] = useState<Bid | null>(closedBid ?? null);
   const [prices, setPrices] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!closedBid);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [closed, setClosed] = useState(false);
+  const [closedEvent, setClosedEvent] = useState(false);
   const requestChains = useRef<Record<string, Promise<unknown>>>({});
 
+  // Opened from the Closed tab with a bid we already have in full — the
+  // "current bid" endpoint below is only for cycles still open for bidding
+  // and would reject this one, so skip fetching entirely.
   const refresh = useCallback(async () => {
+    if (closedBid) {
+      const seeded: Record<string, string> = {};
+      for (const li of closedBid.lineItems) {
+        seeded[li.itemVariantId] = li.unitPrice > 0 ? String(li.unitPrice) : '';
+      }
+      setPrices(seeded);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -46,27 +57,27 @@ export default function BidDetailsScreen({ route }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [orderCycleId]);
+  }, [orderCycleId, closedBid]);
 
   useEffect(() => {
     refresh();
   }, [refresh]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token || closedBid) return;
     const socket = connectSocket(token);
     socket.emit('join-order-cycle', { orderCycleId });
 
     function handleBiddingClosed(payload: { orderCycleId: string }) {
       if (payload.orderCycleId === orderCycleId) {
-        setClosed(true);
+        setClosedEvent(true);
       }
     }
     socket.on('bidding-closed', handleBiddingClosed);
     return () => {
       socket.off('bidding-closed', handleBiddingClosed);
     };
-  }, [token, orderCycleId]);
+  }, [token, orderCycleId, closedBid]);
 
   function changePrice(itemVariantId: string, text: string) {
     setPrices((prev) => ({ ...prev, [itemVariantId]: text }));
@@ -104,6 +115,11 @@ export default function BidDetailsScreen({ route }: Props) {
 
   const isSubmitted = bid?.status === 'submitted';
   const allPriced = (bid?.lineItems ?? []).every((li) => Number(prices[li.itemVariantId]) > 0);
+  const deadlinePassed =
+    !!bid?.orderCycle?.biddingDeadlineAt &&
+    new Date(bid.orderCycle.biddingDeadlineAt).getTime() <= Date.now();
+  const closed =
+    !!closedBid || closedEvent || bid?.orderCycle?.status !== 'bidding' || deadlinePassed;
   const canEdit = !closed;
 
   return (
