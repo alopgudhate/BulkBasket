@@ -29,4 +29,9 @@ export class ResidentOrderLineItem {
 
   @Column({ type: 'int' })
   quantity: number;
+
+  // Set by the awarded vendor via the Packing module. `ResidentOrder.packedAt`
+  // is a derived rollup recomputed from these whenever one changes.
+  @Column({ type: 'timestamp', nullable: true })
+  packedAt: Date | null;
 }

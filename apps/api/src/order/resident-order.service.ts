@@ -212,10 +212,24 @@ export class ResidentOrderService {
     });
   }
 
-  async setPacked(residentOrderId: string, packed: boolean): Promise<void> {
+  async setLineItemPacked(
+    residentOrderId: string,
+    lineItemId: string,
+    packed: boolean,
+  ): Promise<void> {
+    await this.lineItemRepository.update(
+      { id: lineItemId, residentOrderId },
+      { packedAt: packed ? new Date() : null },
+    );
+
+    const lineItems = await this.lineItemRepository.find({
+      where: { residentOrderId },
+    });
+    const allPacked =
+      lineItems.length > 0 && lineItems.every((li) => li.packedAt !== null);
     await this.orderRepository.update(
       { id: residentOrderId },
-      { packedAt: packed ? new Date() : null },
+      { packedAt: allPacked ? new Date() : null },
     );
   }
 }
