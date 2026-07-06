@@ -234,4 +234,11 @@ export class BidService {
       order: { createdAt: 'DESC' },
     });
   }
+
+  findAllForCycle(orderCycleId: string): Promise<Bid[]> {
+    return this.bidRepository.find({
+      where: { orderCycleId },
+      relations: { vendor: true, lineItems: true },
+    });
+  }
 }

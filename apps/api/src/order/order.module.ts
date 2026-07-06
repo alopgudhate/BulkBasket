@@ -35,6 +35,6 @@ import { ResidentOrderService } from './resident-order.service';
     OrderCycleCutoffService,
     OrderCycleReminderService,
   ],
-  exports: [OrderCycleService],
+  exports: [OrderCycleService, ResidentOrderService],
 })
 export class OrderModule {}
