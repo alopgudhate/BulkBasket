@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {
   Bid,
   OpenForBiddingItem,
+  PackingCycleSummary,
+  PackingOrderItem,
   RequestVendorOtpRequest,
   RequestVendorOtpResponse,
   VendorAuthResponse,
@@ -93,4 +95,22 @@ export function updatePushToken(pushToken: string) {
     method: 'PUT',
     body: JSON.stringify({ pushToken }),
   });
+}
+
+export function listMyPackingCycles() {
+  return request<PackingCycleSummary[]>('/packing/cycles');
+}
+
+export function getPackingList(orderCycleId: string) {
+  return request<PackingOrderItem[]>(`/packing/cycles/${encodeURIComponent(orderCycleId)}`);
+}
+
+export function setOrderPacked(orderCycleId: string, residentOrderId: string, packed: boolean) {
+  return request<PackingOrderItem[]>(
+    `/packing/cycles/${encodeURIComponent(orderCycleId)}/orders/${encodeURIComponent(residentOrderId)}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ packed }),
+    },
+  );
 }

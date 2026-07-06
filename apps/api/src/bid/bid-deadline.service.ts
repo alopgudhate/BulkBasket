@@ -10,6 +10,7 @@ import { NotificationsService } from '../notification/notification.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { VendorService } from '../vendor/vendor.service';
 import { BidStatus } from './entities/bid.entity';
+import { BidAwardService } from './bid-award.service';
 import { BidService } from './bid.service';
 
 const REMINDER_DAYS_BEFORE_DEADLINE = 1;
@@ -21,6 +22,7 @@ export class BidDeadlineService {
   constructor(
     private readonly orderCycleService: OrderCycleService,
     private readonly bidService: BidService,
+    private readonly bidAwardService: BidAwardService,
     private readonly vendorService: VendorService,
     private readonly notificationsService: NotificationsService,
     private readonly realtimeGateway: RealtimeGateway,
@@ -59,13 +61,38 @@ export class BidDeadlineService {
     for (const cycle of closedCycles) {
       try {
         this.realtimeGateway.emitBiddingClosed(cycle.id);
+        await this.autoAwardLowestBid(cycle.id);
         await this.orderCycleService.markBiddingClosedNotified(cycle);
       } catch (error) {
         this.logger.error(
-          `Failed to emit bidding-closed for cycle ${cycle.id}`,
+          `Failed to close bidding window for cycle ${cycle.id}`,
           error,
         );
       }
+    }
+  }
+
+  /**
+   * Default resolution: the lowest submitted bid wins automatically once the
+   * deadline passes. If a Super Admin already awarded this cycle manually
+   * before the deadline, its status is no longer BIDDING and getRankedBids'
+   * award() call below will throw — caught and logged, not re-thrown, since
+   * that's an expected no-op here, not a real failure.
+   */
+  private async autoAwardLowestBid(orderCycleId: string): Promise<void> {
+    const ranked = await this.bidAwardService.getRankedBids(orderCycleId);
+    if (ranked.length === 0) {
+      return;
+    }
+
+    try {
+      await this.bidAwardService.award(orderCycleId, ranked[0].vendorId, {
+        awardedBy: null,
+      });
+    } catch (error) {
+      this.logger.log(
+        `Skipped auto-award for cycle ${orderCycleId} (likely already awarded manually): ${error instanceof Error ? error.message : error}`,
+      );
     }
   }
 

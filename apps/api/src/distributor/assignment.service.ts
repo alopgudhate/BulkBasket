@@ -27,6 +27,13 @@ export class AssignmentService {
     });
   }
 
+  findBySociety(societyId: string): Promise<DistributorSocietyAssignment[]> {
+    return this.assignmentRepository.find({
+      where: { societyId },
+      relations: { distributor: true },
+    });
+  }
+
   async remove(id: string): Promise<void> {
     const assignment = await this.assignmentRepository.findOne({
       where: { id },

@@ -16,6 +16,12 @@ export interface BidLineItem {
   lineTotal: number;
 }
 
+export interface BidOrderCycleSummary {
+  id: string;
+  cycleMonth: string;
+  biddingDeadlineAt: string | null;
+}
+
 export interface Bid {
   id: string;
   orderCycleId: string;
@@ -24,9 +30,47 @@ export interface Bid {
   submittedAt: string | null;
   totalAmount: number;
   lineItems: BidLineItem[];
+  orderCycle: BidOrderCycleSummary;
   createdAt: string;
 }
 
 export interface UpdateBidItemPriceRequest {
   unitPrice: number;
+}
+
+export interface RankedBid {
+  bidId: string;
+  vendorId: string;
+  vendorName: string;
+  totalAmount: number;
+  submittedAt: string | null;
+  isLowest: boolean;
+}
+
+export interface AwardBidRequest {
+  vendorId: string;
+  overrideReason?: string;
+}
+
+export interface BidAward {
+  id: string;
+  orderCycleId: string;
+  vendorId: string;
+  awardedBy: string | null;
+  isLowestBid: boolean;
+  overrideReason: string | null;
+  awardedAt: string;
+  vendor: { id: string; name: string };
+  orderCycle: { id: string; cycleMonth: string; society: { id: string; name: string } };
+}
+
+export interface ActivityEvent {
+  type: string;
+  orderCycleId: string;
+  vendorId: string;
+  isLowestBid: boolean;
+  totalAmount: number;
+  societyName: string;
+  cycleMonth: string;
+  at: string;
 }

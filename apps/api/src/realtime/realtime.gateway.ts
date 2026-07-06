@@ -16,6 +16,8 @@ function orderCycleRoom(orderCycleId: string): string {
   return `order-cycle:${orderCycleId}`;
 }
 
+const ACTIVITY_ROOM = 'activity';
+
 /**
  * Authenticated connection shell, plus per-order-cycle rooms for live bid
  * status (Phase 4: "bidding closed" only — no cross-vendor bid visibility,
@@ -50,6 +52,9 @@ export class RealtimeGateway
       this.logger.log(
         `Client ${client.id} authenticated as ${payload.username} (${payload.role})`,
       );
+      if (payload.role === 'super_admin') {
+        client.join(ACTIVITY_ROOM);
+      }
     } catch {
       this.logger.warn(
         `Client ${client.id} sent an invalid token — disconnecting`,
@@ -73,6 +78,19 @@ export class RealtimeGateway
   emitBiddingClosed(orderCycleId: string): void {
     this.server.to(orderCycleRoom(orderCycleId)).emit('bidding-closed', {
       orderCycleId,
+    });
+  }
+
+  emitBidAwarded(
+    orderCycleId: string,
+    payload: Record<string, unknown>,
+  ): void {
+    this.server.to(orderCycleRoom(orderCycleId)).emit('bid-awarded', payload);
+    this.server.to(ACTIVITY_ROOM).emit('activity', {
+      type: 'bid_awarded',
+      orderCycleId,
+      ...payload,
+      at: new Date().toISOString(),
     });
   }
 

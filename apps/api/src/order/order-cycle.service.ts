@@ -148,6 +148,11 @@ export class OrderCycleService {
     await this.orderCycleRepository.save(cycle);
   }
 
+  async award(cycle: OrderCycle): Promise<void> {
+    cycle.status = OrderCycleStatus.AWARDED;
+    await this.orderCycleRepository.save(cycle);
+  }
+
   findOpenForBiddingByPincode(pincode: string): Promise<OrderCycle[]> {
     return this.orderCycleRepository
       .createQueryBuilder('cycle')
@@ -168,9 +173,21 @@ export class OrderCycleService {
     });
   }
 
+  // Partial update, not a full-entity save — `cycle` here may be a stale
+  // in-memory snapshot fetched before other logic (e.g. an auto-award) ran
+  // and changed the row's status; a full save would silently clobber that.
   async markBiddingClosedNotified(cycle: OrderCycle): Promise<void> {
-    cycle.biddingClosedNotifiedAt = new Date();
-    await this.orderCycleRepository.save(cycle);
+    await this.orderCycleRepository.update(
+      { id: cycle.id },
+      { biddingClosedNotifiedAt: new Date() },
+    );
+  }
+
+  async setReadyForHandoff(cycleId: string, ready: boolean): Promise<void> {
+    await this.orderCycleRepository.update(
+      { id: cycleId },
+      { readyForHandoffAt: ready ? new Date() : null },
+    );
   }
 
   findOne(cycleId: string): Promise<OrderCycle | null> {

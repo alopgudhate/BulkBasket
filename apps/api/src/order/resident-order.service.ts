@@ -4,7 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import {
   NotificationChannel,
   NotificationUserType,
@@ -165,5 +165,57 @@ export class ResidentOrderService {
       relations: { lineItems: { itemVariant: true }, orderCycle: true },
       order: { createdAt: 'DESC' },
     });
+  }
+
+  /**
+   * Notifies every resident whose flat had a submitted order in this cycle
+   * that a vendor has been awarded — deliberately vendor-anonymous, residents
+   * never learn which vendor was selected.
+   */
+  async notifyOrderAwarded(orderCycleId: string): Promise<void> {
+    const orders = await this.orderRepository.find({
+      where: { orderCycleId, status: ResidentOrderStatus.SUBMITTED },
+    });
+    if (orders.length === 0) {
+      return;
+    }
+
+    const residents = await this.residentRepository.find({
+      where: { flatId: In(orders.map((order) => order.flatId)) },
+    });
+
+    for (const resident of residents) {
+      await this.notificationsService.notify({
+        userId: resident.id,
+        userType: NotificationUserType.RESIDENT,
+        eventType: 'order_awarded',
+        channels: [NotificationChannel.EMAIL, NotificationChannel.IN_APP],
+        subject: 'A vendor has been selected for your order',
+        body: `Hi ${resident.name}, a vendor has been selected for this month's order. Your items will be delivered soon.`,
+        emailAddress: resident.email,
+        relatedEntityType: 'OrderCycle',
+        relatedEntityId: orderCycleId,
+      });
+    }
+  }
+
+  /**
+   * Every submitted order in the cycle, for the awarded vendor's packing
+   * list. Deliberately no `flat`/resident relation here — the privacy gate
+   * is enforced at the query level, not just in a response mapper.
+   */
+  findSubmittedForCycle(orderCycleId: string): Promise<ResidentOrder[]> {
+    return this.orderRepository.find({
+      where: { orderCycleId, status: ResidentOrderStatus.SUBMITTED },
+      relations: { lineItems: { itemVariant: true } },
+      order: { createdAt: 'ASC' },
+    });
+  }
+
+  async setPacked(residentOrderId: string, packed: boolean): Promise<void> {
+    await this.orderRepository.update(
+      { id: residentOrderId },
+      { packedAt: packed ? new Date() : null },
+    );
   }
 }

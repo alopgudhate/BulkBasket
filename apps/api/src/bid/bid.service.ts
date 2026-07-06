@@ -167,9 +167,8 @@ export class BidService {
         'Start a bid for this cycle before pricing items',
       );
     }
-    if (bid.status === BidStatus.SUBMITTED) {
-      throw new BadRequestException('This bid has already been submitted');
-    }
+    // Editing after submission is allowed (up to the deadline) — the change
+    // only takes effect on the bid's competing totalAmount once re-submitted.
 
     const lineItem = await this.lineItemRepository.findOne({
       where: { bidId: bid.id, itemVariantId },
@@ -191,10 +190,9 @@ export class BidService {
     await this.getCycleOpenForBidding(orderCycleId);
 
     const bid = await this.findOneByVendorAndCycle(vendorId, orderCycleId);
-    if (bid.status === BidStatus.SUBMITTED) {
-      throw new BadRequestException('This bid has already been submitted');
-    }
 
+    // Re-submitting is allowed (up to the deadline) — this recomputes
+    // totalAmount from whatever prices are currently saved.
     const unpriced = bid.lineItems.filter(
       (li) => Number(li.unitPrice) <= 0,
     );
@@ -234,6 +232,13 @@ export class BidService {
       where: { vendorId },
       relations: { lineItems: { itemVariant: true }, orderCycle: true },
       order: { createdAt: 'DESC' },
+    });
+  }
+
+  findAllForCycle(orderCycleId: string): Promise<Bid[]> {
+    return this.bidRepository.find({
+      where: { orderCycleId },
+      relations: { vendor: true, lineItems: true },
     });
   }
 }

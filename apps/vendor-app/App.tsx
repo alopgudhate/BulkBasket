@@ -1,15 +1,25 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { ActivityIndicator, View } from 'react-native';
 import { AuthProvider, useAuth } from './src/AuthContext';
-import type { AuthStackParamList, MainStackParamList } from './src/navigation';
+import type {
+  AuthStackParamList,
+  LiveBidsStackParamList,
+  MainTabParamList,
+  PackingStackParamList,
+} from './src/navigation';
 import RequestOtpScreen from './src/screens/RequestOtpScreen';
 import VerifyOtpScreen from './src/screens/VerifyOtpScreen';
 import LiveBidsScreen from './src/screens/LiveBidsScreen';
 import BidDetailsScreen from './src/screens/BidDetailsScreen';
+import PackingListScreen from './src/screens/PackingListScreen';
+import PackingDetailScreen from './src/screens/PackingDetailScreen';
 
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
-const MainStack = createNativeStackNavigator<MainStackParamList>();
+const LiveBidsStack = createNativeStackNavigator<LiveBidsStackParamList>();
+const PackingStack = createNativeStackNavigator<PackingStackParamList>();
+const MainTabs = createBottomTabNavigator<MainTabParamList>();
 
 function AuthNavigator() {
   return (
@@ -20,12 +30,30 @@ function AuthNavigator() {
   );
 }
 
+function LiveBidsNavigator() {
+  return (
+    <LiveBidsStack.Navigator>
+      <LiveBidsStack.Screen name="LiveBids" component={LiveBidsScreen} options={{ title: 'Live Bids' }} />
+      <LiveBidsStack.Screen name="BidDetails" component={BidDetailsScreen} options={{ title: 'Bid Details' }} />
+    </LiveBidsStack.Navigator>
+  );
+}
+
+function PackingNavigator() {
+  return (
+    <PackingStack.Navigator>
+      <PackingStack.Screen name="PackingList" component={PackingListScreen} options={{ title: 'Packing' }} />
+      <PackingStack.Screen name="PackingDetail" component={PackingDetailScreen} options={{ title: 'Packing' }} />
+    </PackingStack.Navigator>
+  );
+}
+
 function MainNavigator() {
   return (
-    <MainStack.Navigator>
-      <MainStack.Screen name="LiveBids" component={LiveBidsScreen} options={{ title: 'Live Bids' }} />
-      <MainStack.Screen name="BidDetails" component={BidDetailsScreen} options={{ title: 'Bid Details' }} />
-    </MainStack.Navigator>
+    <MainTabs.Navigator screenOptions={{ headerShown: false }}>
+      <MainTabs.Screen name="LiveBidsTab" component={LiveBidsNavigator} options={{ title: 'Live Bids' }} />
+      <MainTabs.Screen name="PackingTab" component={PackingNavigator} options={{ title: 'Packing' }} />
+    </MainTabs.Navigator>
   );
 }
 
