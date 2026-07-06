@@ -8,7 +8,9 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
 import { CreateItemCategoryDto } from './dto/create-item-category.dto';
 import { UpdateItemCategoryDto } from './dto/update-item-category.dto';
 import { ItemCategoryService } from './item-category.service';
@@ -18,11 +20,14 @@ import { ItemCategoryService } from './item-category.service';
 export class ItemCategoryController {
   constructor(private readonly categoryService: ItemCategoryService) {}
 
+  @UseGuards(RolesGuard)
+  @Roles('super_admin')
   @Post()
   create(@Body() dto: CreateItemCategoryDto) {
     return this.categoryService.create(dto);
   }
 
+  // Readable by any authenticated role — residents browse the catalog too.
   @Get()
   findAll() {
     return this.categoryService.findAll();
@@ -33,11 +38,15 @@ export class ItemCategoryController {
     return this.categoryService.findOne(id);
   }
 
+  @UseGuards(RolesGuard)
+  @Roles('super_admin')
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateItemCategoryDto) {
     return this.categoryService.update(id, dto);
   }
 
+  @UseGuards(RolesGuard)
+  @Roles('super_admin')
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.categoryService.remove(id);

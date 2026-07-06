@@ -1,0 +1,169 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import {
+  NotificationChannel,
+  NotificationUserType,
+} from '../notification/entities/notification.entity';
+import { NotificationsService } from '../notification/notification.service';
+import {
+  FlatMappingStatus,
+  Resident,
+} from '../resident/entities/resident.entity';
+import { UpsertLineItemDto } from './dto/upsert-line-item.dto';
+import { OrderCycleStatus } from './entities/order-cycle.entity';
+import { ResidentOrderLineItem } from './entities/resident-order-line-item.entity';
+import {
+  ResidentOrder,
+  ResidentOrderStatus,
+} from './entities/resident-order.entity';
+import { OrderCycleService } from './order-cycle.service';
+
+@Injectable()
+export class ResidentOrderService {
+  constructor(
+    @InjectRepository(Resident)
+    private readonly residentRepository: Repository<Resident>,
+    @InjectRepository(ResidentOrder)
+    private readonly orderRepository: Repository<ResidentOrder>,
+    @InjectRepository(ResidentOrderLineItem)
+    private readonly lineItemRepository: Repository<ResidentOrderLineItem>,
+    private readonly orderCycleService: OrderCycleService,
+    private readonly notificationsService: NotificationsService,
+  ) {}
+
+  private async getApprovedResidentWithFlat(
+    residentId: string,
+  ): Promise<Resident> {
+    const resident = await this.residentRepository.findOne({
+      where: { id: residentId },
+      relations: { flat: true },
+    });
+    if (!resident) {
+      throw new ForbiddenException('Resident not found');
+    }
+    if (resident.flatMappingStatus !== FlatMappingStatus.APPROVED) {
+      throw new ForbiddenException(
+        'Your flat mapping is still pending Super Admin approval',
+      );
+    }
+    return resident;
+  }
+
+  async getOrCreateCurrentOrder(residentId: string): Promise<ResidentOrder> {
+    const resident = await this.getApprovedResidentWithFlat(residentId);
+    const cycle = await this.orderCycleService.findOpenForSociety(
+      resident.flat.societyId,
+    );
+    if (!cycle) {
+      throw new BadRequestException('No open order cycle for your society yet');
+    }
+
+    const existing = await this.orderRepository.findOne({
+      where: { flatId: resident.flatId, orderCycleId: cycle.id },
+    });
+
+    const order =
+      existing ??
+      (await this.orderRepository.save(
+        this.orderRepository.create({
+          flatId: resident.flatId,
+          orderCycleId: cycle.id,
+          status: ResidentOrderStatus.DRAFT,
+        }),
+      ));
+
+    return this.findOneWithLineItems(order.id);
+  }
+
+  private findOneWithLineItems(orderId: string): Promise<ResidentOrder> {
+    return this.orderRepository.findOneOrFail({
+      where: { id: orderId },
+      relations: { lineItems: { itemVariant: true }, orderCycle: true },
+    });
+  }
+
+  async upsertLineItem(
+    residentId: string,
+    dto: UpsertLineItemDto,
+  ): Promise<ResidentOrder> {
+    const order = await this.getOrCreateCurrentOrder(residentId);
+    await this.assertOpenForEditing(order);
+
+    const existing = await this.lineItemRepository.findOne({
+      where: { residentOrderId: order.id, itemVariantId: dto.itemVariantId },
+    });
+
+    if (dto.quantity === 0) {
+      if (existing) {
+        await this.lineItemRepository.remove(existing);
+      }
+    } else if (existing) {
+      existing.quantity = dto.quantity;
+      await this.lineItemRepository.save(existing);
+    } else {
+      await this.lineItemRepository.save(
+        this.lineItemRepository.create({
+          residentOrderId: order.id,
+          itemVariantId: dto.itemVariantId,
+          quantity: dto.quantity,
+        }),
+      );
+    }
+
+    return this.findOneWithLineItems(order.id);
+  }
+
+  async submit(residentId: string): Promise<ResidentOrder> {
+    const order = await this.getOrCreateCurrentOrder(residentId);
+    await this.assertOpenForEditing(order);
+
+    order.status = ResidentOrderStatus.SUBMITTED;
+    order.submittedAt = new Date();
+    await this.orderRepository.save(order);
+
+    const resident = await this.getApprovedResidentWithFlat(residentId);
+    await this.notificationsService.notify({
+      userId: resident.id,
+      userType: NotificationUserType.RESIDENT,
+      eventType: 'order_submitted',
+      channels: [NotificationChannel.EMAIL, NotificationChannel.IN_APP],
+      subject: 'Your order has been submitted',
+      body: `Hi ${resident.name}, your order for this month has been submitted and is locked until delivery.`,
+      emailAddress: resident.email,
+      relatedEntityType: 'ResidentOrder',
+      relatedEntityId: order.id,
+    });
+
+    return this.findOneWithLineItems(order.id);
+  }
+
+  private async assertOpenForEditing(order: ResidentOrder): Promise<void> {
+    if (order.status !== ResidentOrderStatus.DRAFT) {
+      throw new BadRequestException('This order has already been submitted');
+    }
+
+    const orderWithCycle = await this.orderRepository.findOneOrFail({
+      where: { id: order.id },
+      relations: { orderCycle: true },
+    });
+    if (orderWithCycle.orderCycle.status !== OrderCycleStatus.OPEN) {
+      throw new BadRequestException(
+        'The order cycle for this order is no longer open',
+      );
+    }
+  }
+
+  async findMyOrders(residentId: string): Promise<ResidentOrder[]> {
+    const resident = await this.getApprovedResidentWithFlat(residentId);
+    return this.orderRepository.find({
+      where: { flatId: resident.flatId },
+      relations: { lineItems: { itemVariant: true }, orderCycle: true },
+      order: { createdAt: 'DESC' },
+    });
+  }
+}

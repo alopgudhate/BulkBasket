@@ -1,0 +1,47 @@
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+import { Society } from '../../society/entities/society.entity';
+
+export enum OrderCycleStatus {
+  OPEN = 'open',
+  CLOSED_FOR_ORDERS = 'closed_for_orders',
+  BIDDING = 'bidding',
+  AWARDED = 'awarded',
+  FULFILLED = 'fulfilled',
+}
+
+@Entity('order_cycles')
+export class OrderCycle {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @ManyToOne(() => Society, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'societyId' })
+  society: Society;
+
+  @Column()
+  societyId: string;
+
+  // 'YYYY-MM'
+  @Column()
+  cycleMonth: string;
+
+  @Column({ type: 'timestamp' })
+  cutoffAt: Date;
+
+  @Column({
+    type: 'enum',
+    enum: OrderCycleStatus,
+    default: OrderCycleStatus.OPEN,
+  })
+  status: OrderCycleStatus;
+
+  @CreateDateColumn()
+  createdAt: Date;
+}

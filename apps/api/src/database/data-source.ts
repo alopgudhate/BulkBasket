@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { DataSource, DataSourceOptions } from 'typeorm';
 import { Society } from '../society/entities/society.entity';
+import { SocietyOnboardingRequest } from '../society/entities/society-onboarding-request.entity';
 import { SuperAdmin } from '../auth/entities/super-admin.entity';
 import { ItemCategory } from '../catalog/entities/item-category.entity';
 import { ItemVariant } from '../catalog/entities/item-variant.entity';
@@ -9,6 +10,11 @@ import { DistributorSocietyAssignment } from '../distributor/entities/distributo
 import { Vendor } from '../vendor/entities/vendor.entity';
 import { VendorSignupRequest } from '../vendor/entities/vendor-signup-request.entity';
 import { Notification } from '../notification/entities/notification.entity';
+import { Flat } from '../resident/entities/flat.entity';
+import { Resident } from '../resident/entities/resident.entity';
+import { OrderCycle } from '../order/entities/order-cycle.entity';
+import { ResidentOrder } from '../order/entities/resident-order.entity';
+import { ResidentOrderLineItem } from '../order/entities/resident-order-line-item.entity';
 
 export const dataSourceOptions: DataSourceOptions = {
   type: 'postgres',
@@ -19,6 +25,7 @@ export const dataSourceOptions: DataSourceOptions = {
   database: process.env.DB_NAME ?? 'bulkbasket',
   entities: [
     Society,
+    SocietyOnboardingRequest,
     SuperAdmin,
     ItemCategory,
     ItemVariant,
@@ -27,6 +34,11 @@ export const dataSourceOptions: DataSourceOptions = {
     Vendor,
     VendorSignupRequest,
     Notification,
+    Flat,
+    Resident,
+    OrderCycle,
+    ResidentOrder,
+    ResidentOrderLineItem,
   ],
   migrations: [__dirname + '/migrations/*.{ts,js}'],
   synchronize: false,

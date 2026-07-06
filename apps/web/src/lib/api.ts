@@ -1,5 +1,6 @@
 import type {
   ApproveSignupRequestRequest,
+  ApproveSocietyOnboardingRequestRequest,
   CreateAssignmentRequest,
   CreateDistributorRequest,
   CreateItemCategoryRequest,
@@ -7,10 +8,15 @@ import type {
   CreateVendorRequest,
   Distributor,
   DistributorSocietyAssignment,
+  FlatMappingStatus,
   ItemCategory,
   ItemVariant,
   LoginResponse,
+  OpenOrderCycleRequest,
+  OrderCycle,
+  Resident,
   Society,
+  SocietyOnboardingRequest,
   SuperAdminLoginRequest,
   UpdateSocietyRequest,
   Vendor,
@@ -155,6 +161,54 @@ export function listVendors() {
 
 export function createVendor(payload: CreateVendorRequest) {
   return request<Vendor>('/vendors', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function listSocietyOnboardingRequests() {
+  return request<SocietyOnboardingRequest[]>('/society-onboarding-requests');
+}
+
+export function approveSocietyOnboardingRequest(
+  id: string,
+  payload: ApproveSocietyOnboardingRequestRequest,
+) {
+  return request<Society>(`/society-onboarding-requests/${id}/approve`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function rejectSocietyOnboardingRequest(id: string) {
+  return request<SocietyOnboardingRequest>(`/society-onboarding-requests/${id}/reject`, {
+    method: 'POST',
+  });
+}
+
+export function listResidents(flatMappingStatus?: FlatMappingStatus) {
+  const query = flatMappingStatus ? `?flatMappingStatus=${flatMappingStatus}` : '';
+  return request<Resident[]>(`/residents${query}`);
+}
+
+export function approveFlatMapping(id: string) {
+  return request<Resident>(`/residents/${id}/approve-flat-mapping`, {
+    method: 'POST',
+  });
+}
+
+export function rejectFlatMapping(id: string) {
+  return request<void>(`/residents/${id}/reject-flat-mapping`, {
+    method: 'POST',
+  });
+}
+
+export function listOrderCycles(societyId: string) {
+  return request<OrderCycle[]>(`/order-cycles?societyId=${societyId}`);
+}
+
+export function openOrderCycle(payload: OpenOrderCycleRequest) {
+  return request<OrderCycle>('/order-cycles', {
     method: 'POST',
     body: JSON.stringify(payload),
   });

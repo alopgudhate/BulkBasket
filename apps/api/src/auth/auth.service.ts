@@ -5,10 +5,12 @@ import * as bcrypt from 'bcrypt';
 import { Repository } from 'typeorm';
 import { SuperAdmin } from './entities/super-admin.entity';
 
+export type Role = 'super_admin' | 'resident' | 'vendor' | 'distributor';
+
 export interface JwtPayload {
   sub: string;
   username: string;
-  role: 'super_admin';
+  role: Role;
 }
 
 @Injectable()

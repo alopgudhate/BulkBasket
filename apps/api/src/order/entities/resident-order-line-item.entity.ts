@@ -1,0 +1,32 @@
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+import { ItemVariant } from '../../catalog/entities/item-variant.entity';
+import { ResidentOrder } from './resident-order.entity';
+
+@Entity('resident_order_line_items')
+export class ResidentOrderLineItem {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @ManyToOne(() => ResidentOrder, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'residentOrderId' })
+  residentOrder: ResidentOrder;
+
+  @Column()
+  residentOrderId: string;
+
+  @ManyToOne(() => ItemVariant, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'itemVariantId' })
+  itemVariant: ItemVariant;
+
+  @Column()
+  itemVariantId: string;
+
+  @Column({ type: 'int' })
+  quantity: number;
+}

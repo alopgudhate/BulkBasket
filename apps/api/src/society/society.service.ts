@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateSocietyDto } from './dto/create-society.dto';
 import { UpdateSocietyDto } from './dto/update-society.dto';
-import { Society } from './entities/society.entity';
+import { Society, SocietyStatus } from './entities/society.entity';
 
 @Injectable()
 export class SocietyService {
@@ -20,6 +20,13 @@ export class SocietyService {
 
   findAll(): Promise<Society[]> {
     return this.societyRepository.find({ order: { createdAt: 'DESC' } });
+  }
+
+  findServiceable(pincode: string): Promise<Society[]> {
+    return this.societyRepository.find({
+      where: { pincode, status: SocietyStatus.ACTIVE },
+      order: { name: 'ASC' },
+    });
   }
 
   async findOne(id: string): Promise<Society> {
