@@ -165,6 +165,18 @@ export class BidAwardService {
     });
   }
 
+  findByOrderCycleId(orderCycleId: string): Promise<BidAward | null> {
+    return this.bidAwardRepository.findOne({ where: { orderCycleId } });
+  }
+
+  findAllForVendor(vendorId: string): Promise<BidAward[]> {
+    return this.bidAwardRepository.find({
+      where: { vendorId },
+      relations: { orderCycle: { society: true } },
+      order: { awardedAt: 'DESC' },
+    });
+  }
+
   private submittedSortedByTotal(bids: Bid[]): Bid[] {
     return bids
       .filter((bid) => bid.status === BidStatus.SUBMITTED)

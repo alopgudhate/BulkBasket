@@ -198,4 +198,24 @@ export class ResidentOrderService {
       });
     }
   }
+
+  /**
+   * Every submitted order in the cycle, for the awarded vendor's packing
+   * list. Deliberately no `flat`/resident relation here — the privacy gate
+   * is enforced at the query level, not just in a response mapper.
+   */
+  findSubmittedForCycle(orderCycleId: string): Promise<ResidentOrder[]> {
+    return this.orderRepository.find({
+      where: { orderCycleId, status: ResidentOrderStatus.SUBMITTED },
+      relations: { lineItems: { itemVariant: true } },
+      order: { createdAt: 'ASC' },
+    });
+  }
+
+  async setPacked(residentOrderId: string, packed: boolean): Promise<void> {
+    await this.orderRepository.update(
+      { id: residentOrderId },
+      { packedAt: packed ? new Date() : null },
+    );
+  }
 }

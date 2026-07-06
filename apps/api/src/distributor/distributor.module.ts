@@ -13,5 +13,6 @@ import { DistributorService } from './distributor.service';
   ],
   controllers: [DistributorController, AssignmentController],
   providers: [DistributorService, AssignmentService],
+  exports: [AssignmentService],
 })
 export class DistributorModule {}

@@ -183,6 +183,13 @@ export class OrderCycleService {
     );
   }
 
+  async setReadyForHandoff(cycleId: string, ready: boolean): Promise<void> {
+    await this.orderCycleRepository.update(
+      { id: cycleId },
+      { readyForHandoffAt: ready ? new Date() : null },
+    );
+  }
+
   findOne(cycleId: string): Promise<OrderCycle | null> {
     return this.orderCycleRepository.findOne({
       where: { id: cycleId },

@@ -51,6 +51,11 @@ export class OrderCycle {
   @Column({ type: 'timestamp', nullable: true })
   biddingClosedNotifiedAt: Date | null;
 
+  // Set once every submitted order in the cycle is packed by the awarded
+  // vendor; cleared if any order gets un-packed afterward.
+  @Column({ type: 'timestamp', nullable: true })
+  readyForHandoffAt: Date | null;
+
   @CreateDateColumn()
   createdAt: Date;
 }

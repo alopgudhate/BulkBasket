@@ -23,5 +23,6 @@ import { BidService } from './bid.service';
   ],
   controllers: [BidController, BidAwardController],
   providers: [BidService, BidAwardService, BidDeadlineService],
+  exports: [BidAwardService],
 })
 export class BidModule {}

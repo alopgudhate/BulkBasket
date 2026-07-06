@@ -45,6 +45,11 @@ export class ResidentOrder {
   @Column({ type: 'timestamp', nullable: true })
   submittedAt: Date | null;
 
+  // Set by the awarded vendor via the Packing module. Deliberately not
+  // exposed alongside flat/resident data anywhere in the packing API.
+  @Column({ type: 'timestamp', nullable: true })
+  packedAt: Date | null;
+
   @OneToMany(() => ResidentOrderLineItem, (lineItem) => lineItem.residentOrder)
   lineItems: ResidentOrderLineItem[];
 
