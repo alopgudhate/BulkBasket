@@ -1,4 +1,21 @@
-import type { LoginResponse, Society, SuperAdminLoginRequest } from '@bulkbasket/shared-types';
+import type {
+  ApproveSignupRequestRequest,
+  CreateAssignmentRequest,
+  CreateDistributorRequest,
+  CreateItemCategoryRequest,
+  CreateItemVariantRequest,
+  CreateVendorRequest,
+  Distributor,
+  DistributorSocietyAssignment,
+  ItemCategory,
+  ItemVariant,
+  LoginResponse,
+  Society,
+  SuperAdminLoginRequest,
+  UpdateSocietyRequest,
+  Vendor,
+  VendorSignupRequest,
+} from '@bulkbasket/shared-types';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
 const TOKEN_KEY = 'bulkbasket_admin_token';
@@ -57,6 +74,87 @@ export function createSociety(payload: {
   cutoffDayOfMonth: number;
 }) {
   return request<Society>('/societies', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateSociety(id: string, payload: UpdateSocietyRequest) {
+  return request<Society>(`/societies/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function listItemCategories() {
+  return request<ItemCategory[]>('/item-categories');
+}
+
+export function createItemCategory(payload: CreateItemCategoryRequest) {
+  return request<ItemCategory>('/item-categories', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createItemVariant(payload: CreateItemVariantRequest) {
+  return request<ItemVariant>('/item-variants', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function listDistributors() {
+  return request<Distributor[]>('/distributors');
+}
+
+export function createDistributor(payload: CreateDistributorRequest) {
+  return request<Distributor>('/distributors', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function listAssignments() {
+  return request<DistributorSocietyAssignment[]>('/distributor-society-assignments');
+}
+
+export function createAssignment(payload: CreateAssignmentRequest) {
+  return request<DistributorSocietyAssignment>('/distributor-society-assignments', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAssignment(id: string) {
+  return request<void>(`/distributor-society-assignments/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+export function listVendorSignupRequests() {
+  return request<VendorSignupRequest[]>('/vendor-signup-requests');
+}
+
+export function approveVendorSignupRequest(id: string, payload: ApproveSignupRequestRequest) {
+  return request<Vendor>(`/vendor-signup-requests/${id}/approve`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function rejectVendorSignupRequest(id: string) {
+  return request<VendorSignupRequest>(`/vendor-signup-requests/${id}/reject`, {
+    method: 'POST',
+  });
+}
+
+export function listVendors() {
+  return request<Vendor[]>('/vendors');
+}
+
+export function createVendor(payload: CreateVendorRequest) {
+  return request<Vendor>('/vendors', {
     method: 'POST',
     body: JSON.stringify(payload),
   });

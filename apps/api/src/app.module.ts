@@ -3,9 +3,14 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AuthModule } from './auth/auth.module';
+import { CatalogModule } from './catalog/catalog.module';
 import { envValidationSchema } from './config/env.validation';
 import { dataSourceOptions } from './database/data-source';
+import { DistributorModule } from './distributor/distributor.module';
+import { NotificationModule } from './notification/notification.module';
+import { RealtimeModule } from './realtime/realtime.module';
 import { SocietyModule } from './society/society.module';
+import { VendorModule } from './vendor/vendor.module';
 
 @Module({
   imports: [
@@ -19,6 +24,11 @@ import { SocietyModule } from './society/society.module';
     }),
     AuthModule,
     SocietyModule,
+    CatalogModule,
+    DistributorModule,
+    VendorModule,
+    NotificationModule,
+    RealtimeModule,
   ],
   controllers: [AppController],
 })

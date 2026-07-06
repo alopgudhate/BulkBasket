@@ -3,7 +3,19 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Society } from '@bulkbasket/shared-types';
-import { createSociety, getToken, listSocieties } from '@/lib/api';
+import { createSociety, getToken, listSocieties, updateSociety } from '@/lib/api';
+
+type EditForm = { name: string; address: string; pincode: string; cutoffDayOfMonth: string; status: string };
+
+function toEditForm(society: Society): EditForm {
+  return {
+    name: society.name,
+    address: society.address,
+    pincode: society.pincode,
+    cutoffDayOfMonth: String(society.cutoffDayOfMonth),
+    status: society.status,
+  };
+}
 
 export default function AdminSocietiesPage() {
   const router = useRouter();
@@ -12,6 +24,9 @@ export default function AdminSocietiesPage() {
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ name: '', address: '', pincode: '', cutoffDayOfMonth: '' });
   const [submitting, setSubmitting] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<EditForm | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
 
   useEffect(() => {
     if (!getToken()) {
@@ -52,8 +67,38 @@ export default function AdminSocietiesPage() {
     }
   }
 
+  function startEdit(society: Society) {
+    setEditingId(society.id);
+    setEditForm(toEditForm(society));
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setEditForm(null);
+  }
+
+  async function saveEdit(id: string) {
+    if (!editForm) return;
+    setSavingEdit(true);
+    try {
+      await updateSociety(id, {
+        name: editForm.name,
+        address: editForm.address,
+        pincode: editForm.pincode,
+        cutoffDayOfMonth: Number(editForm.cutoffDayOfMonth),
+        status: editForm.status as Society['status'],
+      });
+      cancelEdit();
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update society');
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
   return (
-    <main style={{ maxWidth: 640, margin: '2rem auto', fontFamily: 'sans-serif' }}>
+    <main style={{ maxWidth: 760, margin: '2rem auto', fontFamily: 'sans-serif' }}>
       <h1>Societies</h1>
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', gap: 8, marginBottom: 24, flexWrap: 'wrap' }}>
@@ -101,18 +146,71 @@ export default function AdminSocietiesPage() {
               <th style={{ textAlign: 'left' }}>Pincode</th>
               <th style={{ textAlign: 'left' }}>Cutoff day</th>
               <th style={{ textAlign: 'left' }}>Status</th>
+              <th style={{ textAlign: 'left' }}>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {societies.map((society) => (
-              <tr key={society.id}>
-                <td>{society.name}</td>
-                <td>{society.address}</td>
-                <td>{society.pincode}</td>
-                <td>{society.cutoffDayOfMonth}</td>
-                <td>{society.status}</td>
-              </tr>
-            ))}
+            {societies.map((society) =>
+              editingId === society.id && editForm ? (
+                <tr key={society.id}>
+                  <td>
+                    <input
+                      value={editForm.name}
+                      onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      value={editForm.address}
+                      onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      value={editForm.pincode}
+                      onChange={(e) => setEditForm({ ...editForm, pincode: e.target.value })}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="number"
+                      min={1}
+                      max={31}
+                      value={editForm.cutoffDayOfMonth}
+                      onChange={(e) => setEditForm({ ...editForm, cutoffDayOfMonth: e.target.value })}
+                    />
+                  </td>
+                  <td>
+                    <select
+                      value={editForm.status}
+                      onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                    >
+                      <option value="active">active</option>
+                      <option value="inactive">inactive</option>
+                    </select>
+                  </td>
+                  <td>
+                    <button onClick={() => saveEdit(society.id)} disabled={savingEdit}>
+                      {savingEdit ? 'Saving…' : 'Save'}
+                    </button>
+                    <button onClick={cancelEdit} disabled={savingEdit}>
+                      Cancel
+                    </button>
+                  </td>
+                </tr>
+              ) : (
+                <tr key={society.id}>
+                  <td>{society.name}</td>
+                  <td>{society.address}</td>
+                  <td>{society.pincode}</td>
+                  <td>{society.cutoffDayOfMonth}</td>
+                  <td>{society.status}</td>
+                  <td>
+                    <button onClick={() => startEdit(society)}>Edit</button>
+                  </td>
+                </tr>
+              ),
+            )}
           </tbody>
         </table>
       )}
