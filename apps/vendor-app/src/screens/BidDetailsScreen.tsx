@@ -9,6 +9,16 @@ import { connectSocket } from '../socket';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'BidDetails'>;
 
+function timeLeft(deadline: string | null | undefined): string {
+  if (!deadline) return 'unknown';
+  const diffMs = new Date(deadline).getTime() - Date.now();
+  if (diffMs <= 0) return 'closed';
+  const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  if (days > 0) return `${days}d ${hours}h left`;
+  return `${hours}h left`;
+}
+
 export default function BidDetailsScreen({ route }: Props) {
   const { orderCycleId, societyName, cycleMonth } = route.params;
   const { token } = useAuth();
@@ -94,14 +104,19 @@ export default function BidDetailsScreen({ route }: Props) {
 
   const isSubmitted = bid?.status === 'submitted';
   const allPriced = (bid?.lineItems ?? []).every((li) => Number(prices[li.itemVariantId]) > 0);
-  const canEdit = !isSubmitted && !closed;
+  const canEdit = !closed;
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{societyName}</Text>
       <Text style={styles.subtitle}>{cycleMonth}</Text>
+      {!closed && bid?.orderCycle?.biddingDeadlineAt && (
+        <Text style={styles.countdown}>{timeLeft(bid.orderCycle.biddingDeadlineAt)} to submit</Text>
+      )}
       {closed && <Text style={styles.notice}>Bidding has closed for this cycle.</Text>}
-      {isSubmitted && <Text style={styles.notice}>Your bid has been submitted and is locked.</Text>}
+      {isSubmitted && !closed && (
+        <Text style={styles.notice}>Submitted — you can still edit and resubmit until the deadline.</Text>
+      )}
       <FlatList
         data={bid?.lineItems ?? []}
         keyExtractor={(item) => item.id}
@@ -146,6 +161,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   title: { fontSize: 20, fontWeight: 'bold' },
   subtitle: { color: '#666', marginBottom: 8 },
+  countdown: { color: '#2563eb', fontWeight: '600', marginBottom: 8 },
   notice: { color: '#b45309', marginVertical: 8 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#eee' },
   itemInfo: { flex: 1 },
