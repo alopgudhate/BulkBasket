@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { LessThanOrEqual, Repository } from 'typeorm';
+import { IsNull, LessThanOrEqual, Repository } from 'typeorm';
 import { Society } from '../society/entities/society.entity';
 import { OpenOrderCycleDto } from './dto/open-order-cycle.dto';
 import { OrderCycle, OrderCycleStatus } from './entities/order-cycle.entity';
@@ -17,6 +17,8 @@ export interface ConsolidatedDemandItem {
   unit: string;
   totalQuantity: number;
 }
+
+const BIDDING_WINDOW_DAYS = 3;
 
 @Injectable()
 export class OrderCycleService {
@@ -113,6 +115,13 @@ export class OrderCycleService {
     });
   }
 
+  findAllOpenForBidding(): Promise<OrderCycle[]> {
+    return this.orderCycleRepository.find({
+      where: { status: OrderCycleStatus.BIDDING },
+      relations: { society: true },
+    });
+  }
+
   findOpenForSociety(societyId: string): Promise<OrderCycle | null> {
     return this.orderCycleRepository.findOne({
       where: { societyId, status: OrderCycleStatus.OPEN },
@@ -133,7 +142,42 @@ export class OrderCycleService {
 
   async openBidding(cycle: OrderCycle): Promise<void> {
     cycle.status = OrderCycleStatus.BIDDING;
+    cycle.biddingDeadlineAt = new Date(
+      Date.now() + BIDDING_WINDOW_DAYS * 24 * 60 * 60 * 1000,
+    );
     await this.orderCycleRepository.save(cycle);
+  }
+
+  findOpenForBiddingByPincode(pincode: string): Promise<OrderCycle[]> {
+    return this.orderCycleRepository
+      .createQueryBuilder('cycle')
+      .innerJoinAndSelect('cycle.society', 'society')
+      .where('cycle.status = :status', { status: OrderCycleStatus.BIDDING })
+      .andWhere('society.pincode = :pincode', { pincode })
+      .orderBy('cycle.biddingDeadlineAt', 'ASC')
+      .getMany();
+  }
+
+  findCyclesWithBiddingJustClosed(now: Date): Promise<OrderCycle[]> {
+    return this.orderCycleRepository.find({
+      where: {
+        status: OrderCycleStatus.BIDDING,
+        biddingDeadlineAt: LessThanOrEqual(now),
+        biddingClosedNotifiedAt: IsNull(),
+      },
+    });
+  }
+
+  async markBiddingClosedNotified(cycle: OrderCycle): Promise<void> {
+    cycle.biddingClosedNotifiedAt = new Date();
+    await this.orderCycleRepository.save(cycle);
+  }
+
+  findOne(cycleId: string): Promise<OrderCycle | null> {
+    return this.orderCycleRepository.findOne({
+      where: { id: cycleId },
+      relations: { society: true },
+    });
   }
 
   /**

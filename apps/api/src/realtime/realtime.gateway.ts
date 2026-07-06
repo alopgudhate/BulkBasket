@@ -2,23 +2,34 @@ import { Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import {
   ConnectedSocket,
+  MessageBody,
   OnGatewayConnection,
   OnGatewayDisconnect,
+  SubscribeMessage,
   WebSocketGateway,
+  WebSocketServer,
 } from '@nestjs/websockets';
-import type { Socket } from 'socket.io';
+import type { Server, Socket } from 'socket.io';
 import type { JwtPayload } from '../auth/auth.service';
 
+function orderCycleRoom(orderCycleId: string): string {
+  return `order-cycle:${orderCycleId}`;
+}
+
 /**
- * Authenticated connection shell only — no events are emitted yet.
- * Later phases (live bid status, Activity feed) add `@SubscribeMessage`
- * handlers / server-initiated emits on top of this without touching the
+ * Authenticated connection shell, plus per-order-cycle rooms for live bid
+ * status (Phase 4: "bidding closed" only — no cross-vendor bid visibility,
+ * no cross-device draft syncing). Later phases (Activity feed) add more
+ * `@SubscribeMessage` handlers / emits on top of this without touching the
  * auth handshake.
  */
 @WebSocketGateway({ cors: true })
 export class RealtimeGateway
   implements OnGatewayConnection, OnGatewayDisconnect
 {
+  @WebSocketServer()
+  private readonly server: Server;
+
   private readonly logger = new Logger(RealtimeGateway.name);
 
   constructor(private readonly jwtService: JwtService) {}
@@ -49,6 +60,20 @@ export class RealtimeGateway
 
   handleDisconnect(@ConnectedSocket() client: Socket) {
     this.logger.log(`Client ${client.id} disconnected`);
+  }
+
+  @SubscribeMessage('join-order-cycle')
+  handleJoinOrderCycle(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: { orderCycleId: string },
+  ) {
+    client.join(orderCycleRoom(body.orderCycleId));
+  }
+
+  emitBiddingClosed(orderCycleId: string): void {
+    this.server.to(orderCycleRoom(orderCycleId)).emit('bidding-closed', {
+      orderCycleId,
+    });
   }
 
   private extractToken(client: Socket): string | undefined {

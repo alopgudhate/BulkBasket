@@ -42,6 +42,15 @@ export class OrderCycle {
   })
   status: OrderCycleStatus;
 
+  // Set when bidding opens (cutoffAt-passing moment + 3 days). Bid
+  // creation/edits/submission are rejected once this passes.
+  @Column({ type: 'timestamp', nullable: true })
+  biddingDeadlineAt: Date | null;
+
+  // Dedupe flag so the bidding-closed socket emit only fires once per cycle.
+  @Column({ type: 'timestamp', nullable: true })
+  biddingClosedNotifiedAt: Date | null;
+
   @CreateDateColumn()
   createdAt: Date;
 }
