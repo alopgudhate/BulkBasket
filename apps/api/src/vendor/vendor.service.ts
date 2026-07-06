@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateVendorDto } from './dto/create-vendor.dto';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
-import { Vendor } from './entities/vendor.entity';
+import { Vendor, VendorStatus } from './entities/vendor.entity';
 
 @Injectable()
 export class VendorService {
@@ -18,6 +18,12 @@ export class VendorService {
 
   findAll(): Promise<Vendor[]> {
     return this.vendorRepository.find({ order: { createdAt: 'DESC' } });
+  }
+
+  findActiveByPincode(pincode: string): Promise<Vendor[]> {
+    return this.vendorRepository.find({
+      where: { pincode, status: VendorStatus.ACTIVE },
+    });
   }
 
   async findOne(id: string): Promise<Vendor> {

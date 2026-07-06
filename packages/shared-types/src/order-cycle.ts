@@ -17,3 +17,10 @@ export interface OrderCycle {
 export interface OpenOrderCycleRequest {
   societyId: string;
 }
+
+export interface ConsolidatedDemandItem {
+  itemVariantId: string;
+  itemVariantName: string;
+  unit: string;
+  totalQuantity: number;
+}

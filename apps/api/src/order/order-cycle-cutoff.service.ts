@@ -8,6 +8,8 @@ import {
 } from '../notification/entities/notification.entity';
 import { NotificationsService } from '../notification/notification.service';
 import { Resident } from '../resident/entities/resident.entity';
+import { Vendor, VendorStatus } from '../vendor/entities/vendor.entity';
+import { OrderCycle } from './entities/order-cycle.entity';
 import {
   ResidentOrder,
   ResidentOrderStatus,
@@ -24,6 +26,8 @@ export class OrderCycleCutoffService {
     private readonly orderRepository: Repository<ResidentOrder>,
     @InjectRepository(Resident)
     private readonly residentRepository: Repository<Resident>,
+    @InjectRepository(Vendor)
+    private readonly vendorRepository: Repository<Vendor>,
     private readonly notificationsService: NotificationsService,
   ) {}
 
@@ -37,10 +41,39 @@ export class OrderCycleCutoffService {
       try {
         await this.autoSubmitDraftsForCycle(cycle.id);
         await this.orderCycleService.close(cycle);
+        await this.orderCycleService.openBidding(cycle);
+        await this.notifyVendorsBiddingOpened(cycle);
         await this.orderCycleService.advanceToNextCycle(cycle, cycle.society);
       } catch (error) {
         this.logger.error(
           `Failed to process cutoff for cycle ${cycle.id} (society ${cycle.societyId})`,
+          error,
+        );
+      }
+    }
+  }
+
+  private async notifyVendorsBiddingOpened(cycle: OrderCycle): Promise<void> {
+    const vendors = await this.vendorRepository.find({
+      where: { pincode: cycle.society.pincode, status: VendorStatus.ACTIVE },
+    });
+
+    for (const vendor of vendors) {
+      try {
+        await this.notificationsService.notify({
+          userId: vendor.id,
+          userType: NotificationUserType.VENDOR,
+          eventType: 'bidding_opened',
+          channels: [NotificationChannel.EMAIL, NotificationChannel.IN_APP],
+          subject: 'Bidding is open for a new cycle',
+          body: `Hi ${vendor.name}, a new consolidated demand sheet for ${cycle.society.name} (${cycle.cycleMonth}) is ready for bidding.`,
+          emailAddress: vendor.email,
+          relatedEntityType: 'OrderCycle',
+          relatedEntityId: cycle.id,
+        });
+      } catch (error) {
+        this.logger.error(
+          `Failed to notify vendor ${vendor.id} of bidding opening for cycle ${cycle.id}`,
           error,
         );
       }

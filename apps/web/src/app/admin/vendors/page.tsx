@@ -20,9 +20,10 @@ export default function AdminVendorsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [approveNameById, setApproveNameById] = useState<Record<string, string>>({});
+  const [approvePincodeById, setApprovePincodeById] = useState<Record<string, string>>({});
   const [actioningId, setActioningId] = useState<string | null>(null);
 
-  const [vendorForm, setVendorForm] = useState({ name: '', mobile: '', email: '' });
+  const [vendorForm, setVendorForm] = useState({ name: '', mobile: '', email: '', pincode: '' });
   const [submittingVendor, setSubmittingVendor] = useState(false);
 
   useEffect(() => {
@@ -49,13 +50,14 @@ export default function AdminVendorsPage() {
 
   async function handleApprove(id: string) {
     const name = approveNameById[id];
-    if (!name) {
-      setError('Enter the vendor name before onboarding');
+    const pincode = approvePincodeById[id];
+    if (!name || !pincode) {
+      setError('Enter the vendor name and pincode before onboarding');
       return;
     }
     setActioningId(id);
     try {
-      await approveVendorSignupRequest(id, { name });
+      await approveVendorSignupRequest(id, { name, pincode });
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to onboard vendor');
@@ -81,7 +83,7 @@ export default function AdminVendorsPage() {
     setSubmittingVendor(true);
     try {
       await createVendor(vendorForm);
-      setVendorForm({ name: '', mobile: '', email: '' });
+      setVendorForm({ name: '', mobile: '', email: '', pincode: '' });
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create vendor');
@@ -106,6 +108,7 @@ export default function AdminVendorsPage() {
               <th style={{ textAlign: 'left' }}>Mobile</th>
               <th style={{ textAlign: 'left' }}>Email</th>
               <th style={{ textAlign: 'left' }}>Name (to onboard)</th>
+              <th style={{ textAlign: 'left' }}>Pincode (serviceable area)</th>
               <th style={{ textAlign: 'left' }}>Actions</th>
             </tr>
           </thead>
@@ -119,6 +122,14 @@ export default function AdminVendorsPage() {
                     value={approveNameById[r.id] ?? ''}
                     onChange={(e) =>
                       setApproveNameById({ ...approveNameById, [r.id]: e.target.value })
+                    }
+                  />
+                </td>
+                <td>
+                  <input
+                    value={approvePincodeById[r.id] ?? ''}
+                    onChange={(e) =>
+                      setApprovePincodeById({ ...approvePincodeById, [r.id]: e.target.value })
                     }
                   />
                 </td>
@@ -157,6 +168,12 @@ export default function AdminVendorsPage() {
           onChange={(e) => setVendorForm({ ...vendorForm, email: e.target.value })}
           required
         />
+        <input
+          placeholder="Pincode"
+          value={vendorForm.pincode}
+          onChange={(e) => setVendorForm({ ...vendorForm, pincode: e.target.value })}
+          required
+        />
         <button type="submit" disabled={submittingVendor}>
           {submittingVendor ? 'Adding…' : 'Add vendor'}
         </button>
@@ -173,6 +190,7 @@ export default function AdminVendorsPage() {
               <th style={{ textAlign: 'left' }}>Name</th>
               <th style={{ textAlign: 'left' }}>Mobile</th>
               <th style={{ textAlign: 'left' }}>Email</th>
+              <th style={{ textAlign: 'left' }}>Pincode</th>
               <th style={{ textAlign: 'left' }}>Status</th>
             </tr>
           </thead>
@@ -182,6 +200,7 @@ export default function AdminVendorsPage() {
                 <td>{vendor.name}</td>
                 <td>{vendor.mobile}</td>
                 <td>{vendor.email}</td>
+                <td>{vendor.pincode}</td>
                 <td>{vendor.status}</td>
               </tr>
             ))}

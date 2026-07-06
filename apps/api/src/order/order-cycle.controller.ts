@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -28,5 +36,12 @@ export class OrderCycleController {
   @Get('open')
   findOpenForSociety(@Query('societyId') societyId: string) {
     return this.orderCycleService.findOpenForSociety(societyId);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles('super_admin')
+  @Get(':id/consolidated-demand')
+  getConsolidatedDemand(@Param('id') id: string) {
+    return this.orderCycleService.getConsolidatedDemand(id);
   }
 }

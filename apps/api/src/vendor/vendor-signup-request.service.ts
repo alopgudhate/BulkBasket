@@ -50,6 +50,7 @@ export class VendorSignupRequestService {
         name: dto.name,
         mobile: request.mobile,
         email: request.email,
+        pincode: dto.pincode,
       }),
     );
     request.status = VendorSignupRequestStatus.APPROVED;

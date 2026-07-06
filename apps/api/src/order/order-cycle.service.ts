@@ -8,6 +8,15 @@ import { LessThanOrEqual, Repository } from 'typeorm';
 import { Society } from '../society/entities/society.entity';
 import { OpenOrderCycleDto } from './dto/open-order-cycle.dto';
 import { OrderCycle, OrderCycleStatus } from './entities/order-cycle.entity';
+import { ResidentOrderLineItem } from './entities/resident-order-line-item.entity';
+import { ResidentOrderStatus } from './entities/resident-order.entity';
+
+export interface ConsolidatedDemandItem {
+  itemVariantId: string;
+  itemVariantName: string;
+  unit: string;
+  totalQuantity: number;
+}
 
 @Injectable()
 export class OrderCycleService {
@@ -16,6 +25,8 @@ export class OrderCycleService {
     private readonly orderCycleRepository: Repository<OrderCycle>,
     @InjectRepository(Society)
     private readonly societyRepository: Repository<Society>,
+    @InjectRepository(ResidentOrderLineItem)
+    private readonly lineItemRepository: Repository<ResidentOrderLineItem>,
   ) {}
 
   async open(dto: OpenOrderCycleDto): Promise<OrderCycle> {
@@ -96,6 +107,12 @@ export class OrderCycleService {
     });
   }
 
+  findAllOpen(): Promise<OrderCycle[]> {
+    return this.orderCycleRepository.find({
+      where: { status: OrderCycleStatus.OPEN },
+    });
+  }
+
   findOpenForSociety(societyId: string): Promise<OrderCycle | null> {
     return this.orderCycleRepository.findOne({
       where: { societyId, status: OrderCycleStatus.OPEN },
@@ -112,5 +129,47 @@ export class OrderCycleService {
   async close(cycle: OrderCycle): Promise<void> {
     cycle.status = OrderCycleStatus.CLOSED_FOR_ORDERS;
     await this.orderCycleRepository.save(cycle);
+  }
+
+  async openBidding(cycle: OrderCycle): Promise<void> {
+    cycle.status = OrderCycleStatus.BIDDING;
+    await this.orderCycleRepository.save(cycle);
+  }
+
+  /**
+   * SUM(quantity) grouped by item variant across every SUBMITTED order in the
+   * cycle — the demand sheet vendors bid against.
+   */
+  async getConsolidatedDemand(
+    cycleId: string,
+  ): Promise<ConsolidatedDemandItem[]> {
+    const rows = await this.lineItemRepository
+      .createQueryBuilder('lineItem')
+      .innerJoin('lineItem.residentOrder', 'residentOrder')
+      .innerJoin('lineItem.itemVariant', 'itemVariant')
+      .where('residentOrder.orderCycleId = :cycleId', { cycleId })
+      .andWhere('residentOrder.status = :status', {
+        status: ResidentOrderStatus.SUBMITTED,
+      })
+      .select('lineItem.itemVariantId', 'itemVariantId')
+      .addSelect('itemVariant.name', 'itemVariantName')
+      .addSelect('itemVariant.unit', 'unit')
+      .addSelect('SUM(lineItem.quantity)', 'totalQuantity')
+      .groupBy('lineItem.itemVariantId')
+      .addGroupBy('itemVariant.name')
+      .addGroupBy('itemVariant.unit')
+      .getRawMany<{
+        itemVariantId: string;
+        itemVariantName: string;
+        unit: string;
+        totalQuantity: string;
+      }>();
+
+    return rows.map((row) => ({
+      itemVariantId: row.itemVariantId,
+      itemVariantName: row.itemVariantName,
+      unit: row.unit,
+      totalQuantity: Number(row.totalQuantity),
+    }));
   }
 }
