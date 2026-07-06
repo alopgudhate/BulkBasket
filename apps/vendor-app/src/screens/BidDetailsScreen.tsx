@@ -1,0 +1,159 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { Bid } from '@bulkbasket/shared-types';
+import type { MainStackParamList } from '../navigation';
+import { getCurrentBid, submitBid, upsertBidItemPrice } from '../api';
+import { useAuth } from '../AuthContext';
+import { connectSocket } from '../socket';
+
+type Props = NativeStackScreenProps<MainStackParamList, 'BidDetails'>;
+
+export default function BidDetailsScreen({ route }: Props) {
+  const { orderCycleId, societyName, cycleMonth } = route.params;
+  const { token } = useAuth();
+  const [bid, setBid] = useState<Bid | null>(null);
+  const [prices, setPrices] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [closed, setClosed] = useState(false);
+  const requestChains = useRef<Record<string, Promise<unknown>>>({});
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const current = await getCurrentBid(orderCycleId);
+      setBid(current);
+      const seeded: Record<string, string> = {};
+      for (const li of current.lineItems) {
+        seeded[li.itemVariantId] = li.unitPrice > 0 ? String(li.unitPrice) : '';
+      }
+      setPrices(seeded);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load bid');
+    } finally {
+      setLoading(false);
+    }
+  }, [orderCycleId]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  useEffect(() => {
+    if (!token) return;
+    const socket = connectSocket(token);
+    socket.emit('join-order-cycle', { orderCycleId });
+
+    function handleBiddingClosed(payload: { orderCycleId: string }) {
+      if (payload.orderCycleId === orderCycleId) {
+        setClosed(true);
+      }
+    }
+    socket.on('bidding-closed', handleBiddingClosed);
+    return () => {
+      socket.off('bidding-closed', handleBiddingClosed);
+    };
+  }, [token, orderCycleId]);
+
+  function changePrice(itemVariantId: string, text: string) {
+    setPrices((prev) => ({ ...prev, [itemVariantId]: text }));
+    const unitPrice = Number(text);
+    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+      return;
+    }
+    const priorRequest = requestChains.current[itemVariantId] ?? Promise.resolve();
+    requestChains.current[itemVariantId] = priorRequest
+      .then(() => upsertBidItemPrice(orderCycleId, itemVariantId, unitPrice))
+      .then((updated) => setBid(updated))
+      .catch((err) => setError(err instanceof Error ? err.message : 'Failed to update price'));
+  }
+
+  async function handleSubmit() {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const updated = await submitBid(orderCycleId);
+      setBid(updated);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to submit bid');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <Text>Loading…</Text>
+      </View>
+    );
+  }
+
+  const isSubmitted = bid?.status === 'submitted';
+  const allPriced = (bid?.lineItems ?? []).every((li) => Number(prices[li.itemVariantId]) > 0);
+  const canEdit = !isSubmitted && !closed;
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>{societyName}</Text>
+      <Text style={styles.subtitle}>{cycleMonth}</Text>
+      {closed && <Text style={styles.notice}>Bidding has closed for this cycle.</Text>}
+      {isSubmitted && <Text style={styles.notice}>Your bid has been submitted and is locked.</Text>}
+      <FlatList
+        data={bid?.lineItems ?? []}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <View style={styles.row}>
+            <View style={styles.itemInfo}>
+              <Text style={styles.itemName}>{item.itemVariant.name}</Text>
+              <Text style={styles.itemMeta}>
+                {item.quantity} {item.itemVariant.unit}
+              </Text>
+            </View>
+            <TextInput
+              testID={`price-${item.itemVariantId}`}
+              style={styles.priceInput}
+              placeholder="Price"
+              keyboardType="decimal-pad"
+              editable={canEdit}
+              value={prices[item.itemVariantId] ?? ''}
+              onChangeText={(text) => changePrice(item.itemVariantId, text)}
+            />
+          </View>
+        )}
+      />
+      {error && <Text style={styles.error}>{error}</Text>}
+      <Text style={styles.total}>Total: {bid?.totalAmount ?? 0}</Text>
+      {canEdit && (
+        <TouchableOpacity
+          testID="bid-submit"
+          style={styles.button}
+          onPress={handleSubmit}
+          disabled={submitting || !allPriced}
+        >
+          <Text style={styles.buttonText}>{submitting ? 'Submitting…' : 'Submit bid'}</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, padding: 16 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  title: { fontSize: 20, fontWeight: 'bold' },
+  subtitle: { color: '#666', marginBottom: 8 },
+  notice: { color: '#b45309', marginVertical: 8 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#eee' },
+  itemInfo: { flex: 1 },
+  itemName: { fontSize: 15, fontWeight: '600' },
+  itemMeta: { color: '#666', fontSize: 13 },
+  priceInput: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 8, width: 90, textAlign: 'right' },
+  total: { fontSize: 16, fontWeight: '700', marginTop: 12 },
+  button: { backgroundColor: '#16a34a', paddingVertical: 14, borderRadius: 8, alignItems: 'center', marginTop: 12 },
+  buttonText: { color: '#fff', fontWeight: '600' },
+  error: { color: 'crimson', marginTop: 8 },
+});

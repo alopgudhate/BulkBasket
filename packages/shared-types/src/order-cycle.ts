@@ -11,6 +11,7 @@ export interface OrderCycle {
   cycleMonth: string;
   cutoffAt: string;
   status: OrderCycleStatus;
+  biddingDeadlineAt: string | null;
   createdAt: string;
 }
 
@@ -23,4 +24,14 @@ export interface ConsolidatedDemandItem {
   itemVariantName: string;
   unit: string;
   totalQuantity: number;
+}
+
+export type MyBidStatus = 'not_started' | 'in_progress' | 'submitted';
+
+export interface OpenForBiddingItem {
+  orderCycleId: string;
+  societyName: string;
+  cycleMonth: string;
+  biddingDeadlineAt: string | null;
+  myBidStatus: MyBidStatus;
 }

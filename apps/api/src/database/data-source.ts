@@ -15,6 +15,8 @@ import { Resident } from '../resident/entities/resident.entity';
 import { OrderCycle } from '../order/entities/order-cycle.entity';
 import { ResidentOrder } from '../order/entities/resident-order.entity';
 import { ResidentOrderLineItem } from '../order/entities/resident-order-line-item.entity';
+import { Bid } from '../bid/entities/bid.entity';
+import { BidLineItem } from '../bid/entities/bid-line-item.entity';
 
 export const dataSourceOptions: DataSourceOptions = {
   type: 'postgres',
@@ -39,6 +41,8 @@ export const dataSourceOptions: DataSourceOptions = {
     OrderCycle,
     ResidentOrder,
     ResidentOrderLineItem,
+    Bid,
+    BidLineItem,
   ],
   migrations: [__dirname + '/migrations/*.{ts,js}'],
   synchronize: false,

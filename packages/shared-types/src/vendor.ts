@@ -35,3 +35,25 @@ export interface CreateVendorRequest {
   email: string;
   pincode: string;
 }
+
+export interface RequestVendorOtpRequest {
+  mobile: string;
+}
+
+export interface RequestVendorOtpResponse {
+  otpForDev: string;
+}
+
+export interface VerifyVendorOtpRequest {
+  mobile: string;
+  otp: string;
+}
+
+export interface VendorAuthResponse {
+  accessToken: string;
+  user: {
+    id: string;
+    username: string;
+    role: 'vendor';
+  };
+}

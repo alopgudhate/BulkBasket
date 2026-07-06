@@ -6,12 +6,16 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common';
+import type { JwtPayload } from '../auth/auth.service';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CreateVendorDto } from './dto/create-vendor.dto';
+import { UpdatePushTokenDto } from './dto/update-push-token.dto';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { VendorService } from './vendor.service';
 
@@ -44,5 +48,16 @@ export class VendorController {
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.vendorService.remove(id);
+  }
+
+  // Overrides the class-level super_admin requirement — this is a vendor
+  // self-service action, not an admin one.
+  @Roles('vendor')
+  @Put('me/push-token')
+  updateMyPushToken(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: UpdatePushTokenDto,
+  ) {
+    return this.vendorService.updatePushToken(user.sub, dto.pushToken);
   }
 }

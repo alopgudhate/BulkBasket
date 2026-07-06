@@ -4,6 +4,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AuthModule } from './auth/auth.module';
+import { BidModule } from './bid/bid.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { envValidationSchema } from './config/env.validation';
 import { dataSourceOptions } from './database/data-source';
@@ -35,6 +36,7 @@ import { VendorModule } from './vendor/vendor.module';
     RealtimeModule,
     ResidentModule,
     OrderModule,
+    BidModule,
   ],
   controllers: [AppController],
 })

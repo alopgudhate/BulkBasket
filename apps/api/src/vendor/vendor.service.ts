@@ -44,4 +44,8 @@ export class VendorService {
     const vendor = await this.findOne(id);
     await this.vendorRepository.remove(vendor);
   }
+
+  async updatePushToken(vendorId: string, pushToken: string): Promise<void> {
+    await this.vendorRepository.update({ id: vendorId }, { pushToken });
+  }
 }
