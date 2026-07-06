@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { OpenForBiddingItem } from '@bulkbasket/shared-types';
-import type { MainStackParamList } from '../navigation';
+import type { LiveBidsStackParamList } from '../navigation';
 import { listOpenForBidding } from '../api';
 import { useAuth } from '../AuthContext';
 import { connectSocket } from '../socket';
 
-type Props = NativeStackScreenProps<MainStackParamList, 'LiveBids'>;
+type Props = NativeStackScreenProps<LiveBidsStackParamList, 'LiveBids'>;
 
 function daysLeft(deadline: string | null): string {
   if (!deadline) return 'unknown';

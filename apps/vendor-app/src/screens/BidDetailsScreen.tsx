@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { Bid } from '@bulkbasket/shared-types';
-import type { MainStackParamList } from '../navigation';
+import type { LiveBidsStackParamList } from '../navigation';
 import { getCurrentBid, submitBid, upsertBidItemPrice } from '../api';
 import { useAuth } from '../AuthContext';
 import { connectSocket } from '../socket';
 
-type Props = NativeStackScreenProps<MainStackParamList, 'BidDetails'>;
+type Props = NativeStackScreenProps<LiveBidsStackParamList, 'BidDetails'>;
 
 function timeLeft(deadline: string | null | undefined): string {
   if (!deadline) return 'unknown';
