@@ -6,6 +6,7 @@ import { Society } from '../society/entities/society.entity';
 import { OrderCycle } from './entities/order-cycle.entity';
 import { ResidentOrderLineItem } from './entities/resident-order-line-item.entity';
 import { ResidentOrder } from './entities/resident-order.entity';
+import { OrderCycleCutoffService } from './order-cycle-cutoff.service';
 import { OrderCycleController } from './order-cycle.controller';
 import { OrderCycleService } from './order-cycle.service';
 import { ResidentOrderController } from './resident-order.controller';
@@ -23,7 +24,7 @@ import { ResidentOrderService } from './resident-order.service';
     NotificationModule,
   ],
   controllers: [OrderCycleController, ResidentOrderController],
-  providers: [OrderCycleService, ResidentOrderService],
+  providers: [OrderCycleService, ResidentOrderService, OrderCycleCutoffService],
   exports: [OrderCycleService],
 })
 export class OrderModule {}
