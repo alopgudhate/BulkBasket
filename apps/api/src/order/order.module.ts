@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { NotificationModule } from '../notification/notification.module';
 import { Resident } from '../resident/entities/resident.entity';
 import { Society } from '../society/entities/society.entity';
+import { Vendor } from '../vendor/entities/vendor.entity';
 import { OrderCycle } from './entities/order-cycle.entity';
 import { ResidentOrderLineItem } from './entities/resident-order-line-item.entity';
 import { ResidentOrder } from './entities/resident-order.entity';
@@ -20,6 +21,7 @@ import { ResidentOrderService } from './resident-order.service';
       ResidentOrder,
       ResidentOrderLineItem,
       Resident,
+      Vendor,
     ]),
     NotificationModule,
   ],

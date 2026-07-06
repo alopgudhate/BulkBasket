@@ -113,4 +113,9 @@ export class OrderCycleService {
     cycle.status = OrderCycleStatus.CLOSED_FOR_ORDERS;
     await this.orderCycleRepository.save(cycle);
   }
+
+  async openBidding(cycle: OrderCycle): Promise<void> {
+    cycle.status = OrderCycleStatus.BIDDING;
+    await this.orderCycleRepository.save(cycle);
+  }
 }
