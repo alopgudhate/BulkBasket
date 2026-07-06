@@ -107,6 +107,12 @@ export class OrderCycleService {
     });
   }
 
+  findAllOpen(): Promise<OrderCycle[]> {
+    return this.orderCycleRepository.find({
+      where: { status: OrderCycleStatus.OPEN },
+    });
+  }
+
   findOpenForSociety(societyId: string): Promise<OrderCycle | null> {
     return this.orderCycleRepository.findOne({
       where: { societyId, status: OrderCycleStatus.OPEN },
