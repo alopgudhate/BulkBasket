@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ItemVariant } from '../catalog/entities/item-variant.entity';
 import { NotificationModule } from '../notification/notification.module';
 import { Flat } from '../resident/entities/flat.entity';
 import { Resident } from '../resident/entities/resident.entity';
@@ -25,6 +26,7 @@ import { ResidentOrderService } from './resident-order.service';
       Resident,
       Vendor,
       Flat,
+      ItemVariant,
     ]),
     NotificationModule,
   ],

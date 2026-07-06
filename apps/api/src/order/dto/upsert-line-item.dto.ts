@@ -1,10 +1,10 @@
-import { IsInt, IsUUID, Min } from 'class-validator';
+import { IsNumber, IsUUID, Min } from 'class-validator';
 
 export class UpsertLineItemDto {
   @IsUUID()
   itemVariantId: string;
 
-  @IsInt()
+  @IsNumber()
   @Min(0)
   quantity: number;
 }

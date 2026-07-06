@@ -28,7 +28,7 @@ export class BidLineItem {
   itemVariantId: string;
 
   // Snapshot of ConsolidatedDemand at bid-draft-creation time — not vendor-editable.
-  @Column({ type: 'int' })
+  @Column({ type: 'decimal', precision: 10, scale: 3 })
   quantity: number;
 
   @Column({ type: 'numeric', precision: 12, scale: 2, default: 0 })

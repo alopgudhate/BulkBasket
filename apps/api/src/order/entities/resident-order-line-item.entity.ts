@@ -27,7 +27,7 @@ export class ResidentOrderLineItem {
   @Column()
   itemVariantId: string;
 
-  @Column({ type: 'int' })
+  @Column({ type: 'decimal', precision: 10, scale: 3 })
   quantity: number;
 
   // Set by the awarded vendor via the Packing module. `ResidentOrder.packedAt`
