@@ -9,4 +9,7 @@ export class CreateVendorDto {
 
   @IsEmail()
   email: string;
+
+  @IsString()
+  pincode: string;
 }

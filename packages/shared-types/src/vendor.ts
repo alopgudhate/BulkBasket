@@ -16,6 +16,7 @@ export interface CreateSignupRequestRequest {
 
 export interface ApproveSignupRequestRequest {
   name: string;
+  pincode: string;
 }
 
 export interface Vendor {
@@ -23,6 +24,7 @@ export interface Vendor {
   name: string;
   mobile: string;
   email: string;
+  pincode: string;
   status: VendorStatus;
   createdAt: string;
 }
@@ -31,4 +33,5 @@ export interface CreateVendorRequest {
   name: string;
   mobile: string;
   email: string;
+  pincode: string;
 }

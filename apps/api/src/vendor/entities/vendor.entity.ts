@@ -24,6 +24,11 @@ export class Vendor {
   @Column()
   email: string;
 
+  // The pincode this vendor was onboarded to serve — bidding is only opened
+  // to vendors whose pincode matches the society's.
+  @Column()
+  pincode: string;
+
   @Column({ type: 'enum', enum: VendorStatus, default: VendorStatus.ACTIVE })
   status: VendorStatus;
 
