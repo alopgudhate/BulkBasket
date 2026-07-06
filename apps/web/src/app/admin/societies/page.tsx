@@ -28,6 +28,7 @@ export default function AdminSocietiesPage() {
   const [editForm, setEditForm] = useState<EditForm | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [openCycleBySociety, setOpenCycleBySociety] = useState<Record<string, OrderCycle | undefined>>({});
+  const [biddingCycleBySociety, setBiddingCycleBySociety] = useState<Record<string, OrderCycle | undefined>>({});
   const [openingCycleFor, setOpeningCycleFor] = useState<string | null>(null);
 
   useEffect(() => {
@@ -48,10 +49,19 @@ export default function AdminSocietiesPage() {
       const cycleEntries = await Promise.all(
         data.map(async (society) => {
           const cycles = await listOrderCycles(society.id);
-          return [society.id, cycles.find((c) => c.status === 'open')] as const;
+          return [
+            society.id,
+            cycles.find((c) => c.status === 'open'),
+            cycles.find((c) => c.status === 'bidding'),
+          ] as const;
         }),
       );
-      setOpenCycleBySociety(Object.fromEntries(cycleEntries));
+      setOpenCycleBySociety(
+        Object.fromEntries(cycleEntries.map(([id, open]) => [id, open])),
+      );
+      setBiddingCycleBySociety(
+        Object.fromEntries(cycleEntries.map(([id, , bidding]) => [id, bidding])),
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load societies');
     } finally {
@@ -233,16 +243,29 @@ export default function AdminSocietiesPage() {
                   <td>
                     {openCycleBySociety[society.id]
                       ? `Open (${openCycleBySociety[society.id]?.cycleMonth})`
-                      : 'None'}
+                      : biddingCycleBySociety[society.id]
+                        ? `Bidding (${biddingCycleBySociety[society.id]?.cycleMonth})`
+                        : 'None'}
                   </td>
                   <td>
                     <button onClick={() => startEdit(society)}>Edit</button>
-                    {!openCycleBySociety[society.id] && (
+                    {!openCycleBySociety[society.id] && !biddingCycleBySociety[society.id] && (
                       <button
                         onClick={() => handleOpenCycle(society.id)}
                         disabled={openingCycleFor === society.id}
                       >
                         {openingCycleFor === society.id ? 'Opening…' : 'Open new cycle'}
+                      </button>
+                    )}
+                    {biddingCycleBySociety[society.id] && (
+                      <button
+                        onClick={() =>
+                          router.push(
+                            `/admin/order-cycles/${biddingCycleBySociety[society.id]?.id}/bids`,
+                          )
+                        }
+                      >
+                        View bids
                       </button>
                     )}
                   </td>

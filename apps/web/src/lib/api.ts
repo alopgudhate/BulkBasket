@@ -1,6 +1,8 @@
 import type {
   ApproveSignupRequestRequest,
   ApproveSocietyOnboardingRequestRequest,
+  AwardBidRequest,
+  BidAward,
   CreateAssignmentRequest,
   CreateDistributorRequest,
   CreateItemCategoryRequest,
@@ -14,6 +16,7 @@ import type {
   LoginResponse,
   OpenOrderCycleRequest,
   OrderCycle,
+  RankedBid,
   Resident,
   Society,
   SocietyOnboardingRequest,
@@ -212,4 +215,19 @@ export function openOrderCycle(payload: OpenOrderCycleRequest) {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+}
+
+export function listRankedBids(orderCycleId: string) {
+  return request<RankedBid[]>(`/order-cycles/${orderCycleId}/bids`);
+}
+
+export function awardBid(orderCycleId: string, payload: AwardBidRequest) {
+  return request<BidAward>(`/order-cycles/${orderCycleId}/award`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function listActivity() {
+  return request<BidAward[]>('/activity');
 }
