@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { OrderModule } from '../order/order.module';
 import { SocietyOnboardingRequest } from './entities/society-onboarding-request.entity';
 import { Society } from './entities/society.entity';
 import { SocietyController } from './society.controller';
@@ -8,7 +9,7 @@ import { SocietyOnboardingRequestService } from './society-onboarding-request.se
 import { SocietyService } from './society.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Society, SocietyOnboardingRequest])],
+  imports: [TypeOrmModule.forFeature([Society, SocietyOnboardingRequest]), OrderModule],
   controllers: [SocietyController, SocietyOnboardingRequestController],
   providers: [SocietyService, SocietyOnboardingRequestService],
 })

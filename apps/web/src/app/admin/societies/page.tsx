@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { OrderCycle, Society } from '@bulkbasket/shared-types';
-import { createSociety, getToken, listOrderCycles, listSocieties, openOrderCycle, updateSociety } from '@/lib/api';
+import { createSociety, getToken, listOrderCycles, listSocieties, updateSociety } from '@/lib/api';
 
 type EditForm = { name: string; address: string; pincode: string; cutoffDayOfMonth: string; status: string };
 
@@ -29,7 +29,6 @@ export default function AdminSocietiesPage() {
   const [savingEdit, setSavingEdit] = useState(false);
   const [openCycleBySociety, setOpenCycleBySociety] = useState<Record<string, OrderCycle | undefined>>({});
   const [biddingCycleBySociety, setBiddingCycleBySociety] = useState<Record<string, OrderCycle | undefined>>({});
-  const [openingCycleFor, setOpeningCycleFor] = useState<string | null>(null);
 
   useEffect(() => {
     if (!getToken()) {
@@ -66,18 +65,6 @@ export default function AdminSocietiesPage() {
       setError(err instanceof Error ? err.message : 'Failed to load societies');
     } finally {
       setLoading(false);
-    }
-  }
-
-  async function handleOpenCycle(societyId: string) {
-    setOpeningCycleFor(societyId);
-    try {
-      await openOrderCycle({ societyId });
-      await refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to open new cycle');
-    } finally {
-      setOpeningCycleFor(null);
     }
   }
 
@@ -249,14 +236,6 @@ export default function AdminSocietiesPage() {
                   </td>
                   <td>
                     <button onClick={() => startEdit(society)}>Edit</button>
-                    {!openCycleBySociety[society.id] && !biddingCycleBySociety[society.id] && (
-                      <button
-                        onClick={() => handleOpenCycle(society.id)}
-                        disabled={openingCycleFor === society.id}
-                      >
-                        {openingCycleFor === society.id ? 'Opening…' : 'Open new cycle'}
-                      </button>
-                    )}
                     {biddingCycleBySociety[society.id] && (
                       <button
                         onClick={() =>
