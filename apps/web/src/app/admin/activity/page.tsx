@@ -50,8 +50,19 @@ export default function AdminActivityPage() {
           <ul>
             {liveEvents.map((event, i) => (
               <li key={`${event.orderCycleId}-${event.at}-${i}`}>
-                Bid awarded — {event.societyName} ({event.cycleMonth}), total {event.totalAmount}
-                {event.isLowestBid ? '' : ' (override)'} — {new Date(event.at).toLocaleTimeString()}
+                {event.type === 'bid_submitted' ? (
+                  <>
+                    Bid submitted — {event.vendorName ?? 'A vendor'} for {event.societyName} (
+                    {event.cycleMonth}), total {event.totalAmount}
+                  </>
+                ) : (
+                  <>
+                    Bid awarded — {event.societyName} ({event.cycleMonth}), total {event.totalAmount}
+                    {event.isLowestBid ? '' : ' (override)'}
+                  </>
+                )}
+                {' — '}
+                {new Date(event.at).toLocaleTimeString()}
               </li>
             ))}
           </ul>

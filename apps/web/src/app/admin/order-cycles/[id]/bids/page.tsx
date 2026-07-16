@@ -2,8 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import type { RankedBid } from '@bulkbasket/shared-types';
+import { io } from 'socket.io-client';
+import type { ActivityEvent, RankedBid } from '@bulkbasket/shared-types';
 import { awardBid, getToken, listRankedBids } from '@/lib/api';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
+const SOCKET_URL = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
 
 export default function AdminOrderCycleBidsPage() {
   const router = useRouter();
@@ -16,13 +20,28 @@ export default function AdminOrderCycleBidsPage() {
   const [overrideReasonByVendor, setOverrideReasonByVendor] = useState<Record<string, string>>({});
   const [awardingVendorId, setAwardingVendorId] = useState<string | null>(null);
   const [awarded, setAwarded] = useState(false);
+  const [lastLiveUpdate, setLastLiveUpdate] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!getToken()) {
+    const token = getToken();
+    if (!token) {
       router.push('/admin/login');
       return;
     }
     refresh();
+
+    // Admins auto-join the activity room on connect — bid_submitted/bid_awarded
+    // events for this cycle trigger a live refetch, no polling needed.
+    const socket = io(SOCKET_URL, { auth: { token } });
+    socket.on('activity', (event: ActivityEvent) => {
+      if (event.orderCycleId !== orderCycleId) return;
+      setLastLiveUpdate(event.at);
+      refresh();
+    });
+
+    return () => {
+      socket.disconnect();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router, orderCycleId]);
 
@@ -62,6 +81,10 @@ export default function AdminOrderCycleBidsPage() {
   return (
     <main style={{ maxWidth: 800, margin: '2rem auto', fontFamily: 'sans-serif' }}>
       <h1>Ranked bids</h1>
+      <p style={{ color: '#16a34a', fontSize: 14 }}>
+        ● Live — updates automatically as vendors submit bids
+        {lastLiveUpdate && ` (last update: ${new Date(lastLiveUpdate).toLocaleTimeString()})`}
+      </p>
       {awarded && (
         <p style={{ color: '#16a34a' }}>
           This cycle has been awarded. The automatic deadline process will no longer act on it.

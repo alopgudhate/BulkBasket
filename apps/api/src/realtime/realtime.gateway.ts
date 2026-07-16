@@ -94,6 +94,20 @@ export class RealtimeGateway
     });
   }
 
+  // Admin-only — never broadcast to the per-cycle room, which vendors also
+  // join; leaking a submission there would reveal competing vendors' prices.
+  emitBidSubmitted(
+    orderCycleId: string,
+    payload: Record<string, unknown>,
+  ): void {
+    this.server.to(ACTIVITY_ROOM).emit('activity', {
+      type: 'bid_submitted',
+      orderCycleId,
+      ...payload,
+      at: new Date().toISOString(),
+    });
+  }
+
   private extractToken(client: Socket): string | undefined {
     const authToken = client.handshake.auth?.token as string | undefined;
     if (authToken) return authToken;

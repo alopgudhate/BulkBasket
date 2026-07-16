@@ -11,6 +11,7 @@ import {
   OrderCycleService,
 } from '../order/order-cycle.service';
 import { OrderCycleStatus } from '../order/entities/order-cycle.entity';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { BidLineItem } from './entities/bid-line-item.entity';
 import { Bid, BidStatus } from './entities/bid.entity';
 
@@ -30,6 +31,7 @@ export class BidService {
     @InjectRepository(BidLineItem)
     private readonly lineItemRepository: Repository<BidLineItem>,
     private readonly orderCycleService: OrderCycleService,
+    private readonly realtimeGateway: RealtimeGateway,
   ) {}
 
   async listOpenForBiddingWithMyStatus(
@@ -187,7 +189,7 @@ export class BidService {
   }
 
   async submit(vendorId: string, orderCycleId: string): Promise<Bid> {
-    await this.getCycleOpenForBidding(orderCycleId);
+    const cycle = await this.getCycleOpenForBidding(orderCycleId);
 
     const bid = await this.findOneByVendorAndCycle(vendorId, orderCycleId);
 
@@ -210,6 +212,14 @@ export class BidService {
     bid.submittedAt = new Date();
     await this.bidRepository.save(bid);
 
+    this.realtimeGateway.emitBidSubmitted(orderCycleId, {
+      vendorId,
+      vendorName: bid.vendor.name,
+      totalAmount: bid.totalAmount,
+      societyName: cycle.society.name,
+      cycleMonth: cycle.cycleMonth,
+    });
+
     return this.findOneWithLineItems(bid.id);
   }
 
@@ -219,7 +229,7 @@ export class BidService {
   ): Promise<Bid> {
     const bid = await this.bidRepository.findOne({
       where: { orderCycleId, vendorId },
-      relations: { lineItems: true },
+      relations: { lineItems: true, vendor: true },
     });
     if (!bid) {
       throw new ForbiddenException('No bid found for this cycle');
