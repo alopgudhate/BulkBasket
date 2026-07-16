@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { OrderCycleService } from '../order/order-cycle.service';
 import { ApproveSocietyOnboardingRequestDto } from './dto/approve-society-onboarding-request.dto';
 import { CreateSocietyOnboardingRequestDto } from './dto/create-society-onboarding-request.dto';
 import {
@@ -20,6 +21,7 @@ export class SocietyOnboardingRequestService {
     private readonly requestRepository: Repository<SocietyOnboardingRequest>,
     @InjectRepository(Society)
     private readonly societyRepository: Repository<Society>,
+    private readonly orderCycleService: OrderCycleService,
   ) {}
 
   create(
@@ -58,6 +60,7 @@ export class SocietyOnboardingRequestService {
         cutoffDayOfMonth: dto.cutoffDayOfMonth,
       }),
     );
+    await this.orderCycleService.open({ societyId: society.id });
     request.status = SocietyOnboardingRequestStatus.APPROVED;
     await this.requestRepository.save(request);
     return society;

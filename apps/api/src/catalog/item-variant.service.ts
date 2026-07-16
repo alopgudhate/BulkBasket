@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateItemVariantDto } from './dto/create-item-variant.dto';
 import { UpdateItemVariantDto } from './dto/update-item-variant.dto';
-import { ItemVariant } from './entities/item-variant.entity';
+import { ItemUnit, ItemVariant } from './entities/item-variant.entity';
 
 @Injectable()
 export class ItemVariantService {
@@ -13,7 +13,12 @@ export class ItemVariantService {
   ) {}
 
   create(dto: CreateItemVariantDto): Promise<ItemVariant> {
-    return this.variantRepository.save(this.variantRepository.create(dto));
+    return this.variantRepository.save(
+      this.variantRepository.create({
+        ...dto,
+        step: dto.unit === ItemUnit.PIECE ? 1 : dto.step,
+      }),
+    );
   }
 
   findAll(categoryId?: string): Promise<ItemVariant[]> {
@@ -34,6 +39,9 @@ export class ItemVariantService {
   async update(id: string, dto: UpdateItemVariantDto): Promise<ItemVariant> {
     const variant = await this.findOne(id);
     Object.assign(variant, dto);
+    if (variant.unit === ItemUnit.PIECE) {
+      variant.step = 1;
+    }
     return this.variantRepository.save(variant);
   }
 

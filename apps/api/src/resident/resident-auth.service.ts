@@ -35,6 +35,15 @@ export class ResidentAuthService {
       throw new NotFoundException(`Society ${dto.societyId} not found`);
     }
 
+    const existingMobile = await this.residentRepository.findOne({
+      where: { mobile: dto.mobile },
+    });
+    if (existingMobile) {
+      throw new BadRequestException(
+        'An account with this mobile number already exists',
+      );
+    }
+
     let flat = await this.flatRepository.findOne({
       where: { societyId: dto.societyId, flatNumber: dto.flatNumber },
     });

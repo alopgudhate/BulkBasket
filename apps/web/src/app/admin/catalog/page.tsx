@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { ItemCategory } from '@bulkbasket/shared-types';
+import type { ItemCategory, ItemUnit } from '@bulkbasket/shared-types';
 import { createItemCategory, createItemVariant, getToken, listItemCategories } from '@/lib/api';
+
+const UNIT_OPTIONS: ItemUnit[] = ['kg', 'piece', 'liter', 'dozen'];
 
 export default function AdminCatalogPage() {
   const router = useRouter();
@@ -14,7 +16,12 @@ export default function AdminCatalogPage() {
   const [categoryName, setCategoryName] = useState('');
   const [submittingCategory, setSubmittingCategory] = useState(false);
 
-  const [variantForm, setVariantForm] = useState({ categoryId: '', name: '', unit: '' });
+  const [variantForm, setVariantForm] = useState<{
+    categoryId: string;
+    name: string;
+    unit: ItemUnit;
+    step: string;
+  }>({ categoryId: '', name: '', unit: 'kg', step: '1' });
   const [submittingVariant, setSubmittingVariant] = useState(false);
 
   useEffect(() => {
@@ -57,8 +64,13 @@ export default function AdminCatalogPage() {
     event.preventDefault();
     setSubmittingVariant(true);
     try {
-      await createItemVariant(variantForm);
-      setVariantForm({ ...variantForm, name: '', unit: '' });
+      await createItemVariant({
+        categoryId: variantForm.categoryId,
+        name: variantForm.name,
+        unit: variantForm.unit,
+        step: variantForm.unit === 'piece' ? 1 : Number(variantForm.step),
+      });
+      setVariantForm({ ...variantForm, name: '', unit: 'kg', step: '1' });
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create variant');
@@ -106,12 +118,35 @@ export default function AdminCatalogPage() {
           onChange={(e) => setVariantForm({ ...variantForm, name: e.target.value })}
           required
         />
-        <input
-          placeholder="Unit (e.g. kg)"
+        <select
           value={variantForm.unit}
-          onChange={(e) => setVariantForm({ ...variantForm, unit: e.target.value })}
-          required
-        />
+          onChange={(e) =>
+            setVariantForm({
+              ...variantForm,
+              unit: e.target.value as ItemUnit,
+              step: e.target.value === 'piece' ? '1' : variantForm.step,
+            })
+          }
+        >
+          {UNIT_OPTIONS.map((unit) => (
+            <option key={unit} value={unit}>
+              {unit}
+            </option>
+          ))}
+        </select>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 14 }}>
+          Order in multiples of
+          <input
+            type="number"
+            min={0.001}
+            step="any"
+            value={variantForm.unit === 'piece' ? '1' : variantForm.step}
+            onChange={(e) => setVariantForm({ ...variantForm, step: e.target.value })}
+            disabled={variantForm.unit === 'piece'}
+            required
+            style={{ width: 70 }}
+          />
+        </label>
         <button type="submit" disabled={submittingVariant || !variantForm.categoryId}>
           {submittingVariant ? 'Adding…' : 'Add variant'}
         </button>
@@ -129,6 +164,7 @@ export default function AdminCatalogPage() {
                 <tr>
                   <th style={{ textAlign: 'left' }}>Variant</th>
                   <th style={{ textAlign: 'left' }}>Unit</th>
+                  <th style={{ textAlign: 'left' }}>Order in multiples of</th>
                 </tr>
               </thead>
               <tbody>
@@ -136,6 +172,9 @@ export default function AdminCatalogPage() {
                   <tr key={variant.id}>
                     <td>{variant.name}</td>
                     <td>{variant.unit}</td>
+                    <td>
+                      {Number(variant.step)} {variant.unit}
+                    </td>
                   </tr>
                 ))}
               </tbody>

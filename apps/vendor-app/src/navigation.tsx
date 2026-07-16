@@ -5,7 +5,15 @@ export type AuthStackParamList = {
 
 export type LiveBidsStackParamList = {
   LiveBids: undefined;
-  BidDetails: { orderCycleId: string; societyName: string; cycleMonth: string };
+  BidDetails: {
+    orderCycleId: string;
+    societyName: string;
+    cycleMonth: string;
+    // Present when opened from the Closed tab — a fully-loaded, read-only
+    // bid the vendor already has, so we skip re-fetching (the "current bid"
+    // endpoint this screen normally uses would reject a closed cycle anyway).
+    closedBid?: import('@bulkbasket/shared-types').Bid;
+  };
 };
 
 export type PackingStackParamList = {

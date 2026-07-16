@@ -33,17 +33,19 @@ export class PackingController {
     return this.packingService.getPackingList(user.sub, orderCycleId);
   }
 
-  @Put('cycles/:orderCycleId/orders/:residentOrderId')
-  setPacked(
+  @Put('cycles/:orderCycleId/orders/:residentOrderId/items/:lineItemId')
+  setItemPacked(
     @CurrentUser() user: JwtPayload,
     @Param('orderCycleId') orderCycleId: string,
     @Param('residentOrderId') residentOrderId: string,
+    @Param('lineItemId') lineItemId: string,
     @Body() dto: SetPackedDto,
   ) {
-    return this.packingService.setPacked(
+    return this.packingService.setItemPacked(
       user.sub,
       orderCycleId,
       residentOrderId,
+      lineItemId,
       dto.packed,
     );
   }

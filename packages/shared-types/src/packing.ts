@@ -8,10 +8,12 @@ export interface PackingCycleSummary {
 }
 
 export interface PackingOrderItemLine {
+  lineItemId: string;
   itemVariantId: string;
   name: string;
   unit: string;
   quantity: number;
+  packed: boolean;
 }
 
 export interface PackingOrderItem {

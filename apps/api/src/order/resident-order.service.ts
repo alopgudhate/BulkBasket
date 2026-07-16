@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
+import { ItemVariant } from '../catalog/entities/item-variant.entity';
 import {
   NotificationChannel,
   NotificationUserType,
@@ -32,6 +33,8 @@ export class ResidentOrderService {
     private readonly orderRepository: Repository<ResidentOrder>,
     @InjectRepository(ResidentOrderLineItem)
     private readonly lineItemRepository: Repository<ResidentOrderLineItem>,
+    @InjectRepository(ItemVariant)
+    private readonly itemVariantRepository: Repository<ItemVariant>,
     private readonly orderCycleService: OrderCycleService,
     private readonly notificationsService: NotificationsService,
   ) {}
@@ -93,6 +96,24 @@ export class ResidentOrderService {
   ): Promise<ResidentOrder> {
     const order = await this.getOrCreateCurrentOrder(residentId);
     await this.assertOpenForEditing(order);
+
+    if (dto.quantity !== 0) {
+      const variant = await this.itemVariantRepository.findOne({
+        where: { id: dto.itemVariantId },
+      });
+      if (!variant) {
+        throw new BadRequestException(
+          `Item ${dto.itemVariantId} does not exist`,
+        );
+      }
+      const step = Number(variant.step);
+      const steps = dto.quantity / step;
+      if (Math.abs(steps - Math.round(steps)) > 1e-6) {
+        throw new BadRequestException(
+          `Quantity must be in multiples of ${step} ${variant.unit} for this item`,
+        );
+      }
+    }
 
     const existing = await this.lineItemRepository.findOne({
       where: { residentOrderId: order.id, itemVariantId: dto.itemVariantId },
@@ -212,10 +233,24 @@ export class ResidentOrderService {
     });
   }
 
-  async setPacked(residentOrderId: string, packed: boolean): Promise<void> {
+  async setLineItemPacked(
+    residentOrderId: string,
+    lineItemId: string,
+    packed: boolean,
+  ): Promise<void> {
+    await this.lineItemRepository.update(
+      { id: lineItemId, residentOrderId },
+      { packedAt: packed ? new Date() : null },
+    );
+
+    const lineItems = await this.lineItemRepository.find({
+      where: { residentOrderId },
+    });
+    const allPacked =
+      lineItems.length > 0 && lineItems.every((li) => li.packedAt !== null);
     await this.orderRepository.update(
       { id: residentOrderId },
-      { packedAt: packed ? new Date() : null },
+      { packedAt: allPacked ? new Date() : null },
     );
   }
 }

@@ -49,9 +49,21 @@ export class OrderCycleService {
     }
 
     const now = new Date();
+    let year = now.getFullYear();
+    let monthIndex = now.getMonth();
+    // If this month's cutoff day has already passed, the nearest upcoming
+    // cutoff is next month's, not a past date this month.
+    if (society.cutoffDayOfMonth < now.getDate()) {
+      monthIndex += 1;
+      if (monthIndex > 11) {
+        monthIndex = 0;
+        year += 1;
+      }
+    }
+
     return this.orderCycleRepository.save(
       this.orderCycleRepository.create(
-        this.buildCycle(dto.societyId, society.cutoffDayOfMonth, now.getFullYear(), now.getMonth()),
+        this.buildCycle(dto.societyId, society.cutoffDayOfMonth, year, monthIndex),
       ),
     );
   }
@@ -153,12 +165,16 @@ export class OrderCycleService {
     await this.orderCycleRepository.save(cycle);
   }
 
+  // Deadline check matters here (not just status = BIDDING): a cycle that
+  // received zero bids stays in BIDDING forever since auto-award has nothing
+  // to award, so without this it would show as "active" indefinitely.
   findOpenForBiddingByPincode(pincode: string): Promise<OrderCycle[]> {
     return this.orderCycleRepository
       .createQueryBuilder('cycle')
       .innerJoinAndSelect('cycle.society', 'society')
       .where('cycle.status = :status', { status: OrderCycleStatus.BIDDING })
       .andWhere('society.pincode = :pincode', { pincode })
+      .andWhere('cycle.biddingDeadlineAt > :now', { now: new Date() })
       .orderBy('cycle.biddingDeadlineAt', 'ASC')
       .getMany();
   }

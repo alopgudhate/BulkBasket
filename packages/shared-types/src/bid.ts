@@ -20,6 +20,8 @@ export interface BidOrderCycleSummary {
   id: string;
   cycleMonth: string;
   biddingDeadlineAt: string | null;
+  status?: string;
+  society?: { id: string; name: string };
 }
 
 export interface Bid {
@@ -65,10 +67,11 @@ export interface BidAward {
 }
 
 export interface ActivityEvent {
-  type: string;
+  type: 'bid_awarded' | 'bid_submitted';
   orderCycleId: string;
   vendorId: string;
-  isLowestBid: boolean;
+  vendorName?: string;
+  isLowestBid?: boolean;
   totalAmount: number;
   societyName: string;
   cycleMonth: string;

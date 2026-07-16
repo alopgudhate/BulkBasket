@@ -1,4 +1,5 @@
-import { IsString, IsUUID } from 'class-validator';
+import { IsEnum, IsNumber, IsString, IsUUID, Min } from 'class-validator';
+import { ItemUnit } from '../entities/item-variant.entity';
 
 export class CreateItemVariantDto {
   @IsUUID()
@@ -7,6 +8,10 @@ export class CreateItemVariantDto {
   @IsString()
   name: string;
 
-  @IsString()
-  unit: string;
+  @IsEnum(ItemUnit)
+  unit: ItemUnit;
+
+  @IsNumber()
+  @Min(0.001)
+  step: number;
 }

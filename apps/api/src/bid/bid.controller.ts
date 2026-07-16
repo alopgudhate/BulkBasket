@@ -67,7 +67,7 @@ export class BidController {
   }
 
   @Get('bids')
-  findMyBids(@CurrentUser() user: JwtPayload) {
-    return this.bidService.findMyBids(user.sub);
+  findMyClosedBids(@CurrentUser() user: JwtPayload) {
+    return this.bidService.findMyClosedBids(user.sub);
   }
 }

@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import type { ResidentOrder } from '@bulkbasket/shared-types';
-import { getCurrentOrder, submitOrder } from '../api';
+import { getCurrentOrder } from '../api';
+
+function formatCutoff(cutoffAt: string): string {
+  return new Date(cutoffAt).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'long',
+  });
+}
 
 export default function CartScreen() {
   const [order, setOrder] = useState<ResidentOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -24,19 +30,6 @@ export default function CartScreen() {
   useEffect(() => {
     refresh();
   }, [refresh]);
-
-  async function handleSubmit() {
-    setSubmitting(true);
-    setError(null);
-    try {
-      const updated = await submitOrder();
-      setOrder(updated);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to submit order');
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   if (loading) {
     return (
@@ -67,22 +60,17 @@ export default function CartScreen() {
           <View style={styles.row}>
             <Text>{item.itemVariant?.name}</Text>
             <Text>
-              {item.quantity} {item.itemVariant?.unit}
+              {Number(item.quantity)} {item.itemVariant?.unit}
             </Text>
           </View>
         )}
         ListEmptyComponent={<Text style={styles.notice}>Your cart is empty — add items from Home.</Text>}
       />
       {error && <Text style={styles.error}>{error}</Text>}
-      {isDraft && (
-        <TouchableOpacity
-          testID="cart-submit"
-          style={styles.button}
-          onPress={handleSubmit}
-          disabled={submitting || (order?.lineItems.length ?? 0) === 0}
-        >
-          <Text style={styles.buttonText}>{submitting ? 'Submitting…' : 'Submit order'}</Text>
-        </TouchableOpacity>
+      {isDraft && order?.orderCycle && (
+        <Text style={styles.autoSubmitNotice}>
+          Your order will be submitted automatically on {formatCutoff(order.orderCycle.cutoffAt)}.
+        </Text>
       )}
     </View>
   );
@@ -94,7 +82,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: 'bold', marginBottom: 12 },
   notice: { color: '#666', marginVertical: 12, textAlign: 'center' },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#eee' },
-  button: { backgroundColor: '#16a34a', paddingVertical: 14, borderRadius: 8, alignItems: 'center', marginTop: 16 },
-  buttonText: { color: '#fff', fontWeight: '600' },
+  autoSubmitNotice: { color: '#2563eb', textAlign: 'center', marginTop: 16, fontWeight: '600' },
   error: { color: 'crimson', marginTop: 8 },
 });

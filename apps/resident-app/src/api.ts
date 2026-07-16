@@ -88,12 +88,6 @@ export function upsertOrderItem(itemVariantId: string, quantity: number) {
   });
 }
 
-export function submitOrder() {
-  return request<ResidentOrder>('/resident-orders/current/submit', {
-    method: 'POST',
-  });
-}
-
 export function listMyOrders() {
   return request<ResidentOrder[]>('/resident-orders');
 }

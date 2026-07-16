@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { OrderCycleService } from '../order/order-cycle.service';
 import { CreateSocietyDto } from './dto/create-society.dto';
 import { UpdateSocietyDto } from './dto/update-society.dto';
 import { Society, SocietyStatus } from './entities/society.entity';
@@ -10,12 +11,15 @@ export class SocietyService {
   constructor(
     @InjectRepository(Society)
     private readonly societyRepository: Repository<Society>,
+    private readonly orderCycleService: OrderCycleService,
   ) {}
 
-  create(createSocietyDto: CreateSocietyDto): Promise<Society> {
-    return this.societyRepository.save(
+  async create(createSocietyDto: CreateSocietyDto): Promise<Society> {
+    const society = await this.societyRepository.save(
       this.societyRepository.create(createSocietyDto),
     );
+    await this.orderCycleService.open({ societyId: society.id });
+    return society;
   }
 
   findAll(): Promise<Society[]> {

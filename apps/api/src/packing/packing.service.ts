@@ -26,7 +26,14 @@ export interface PackingCycleSummary {
 export interface PackingOrderItem {
   residentOrderId: string;
   sequenceNumber: number;
-  items: { itemVariantId: string; name: string; unit: string; quantity: number }[];
+  items: {
+    lineItemId: string;
+    itemVariantId: string;
+    name: string;
+    unit: string;
+    quantity: number;
+    packed: boolean;
+  }[];
   packed: boolean;
 }
 
@@ -82,10 +89,11 @@ export class PackingService {
     return this.toPackingOrderItems(orders);
   }
 
-  async setPacked(
+  async setItemPacked(
     vendorId: string,
     orderCycleId: string,
     residentOrderId: string,
+    lineItemId: string,
     packed: boolean,
   ): Promise<PackingOrderItem[]> {
     await this.assertWinningVendor(vendorId, orderCycleId);
@@ -99,8 +107,18 @@ export class PackingService {
         `Order ${residentOrderId} is not part of this cycle`,
       );
     }
+    const lineItem = target.lineItems.find((li) => li.id === lineItemId);
+    if (!lineItem) {
+      throw new NotFoundException(
+        `Item ${lineItemId} is not part of this order`,
+      );
+    }
 
-    await this.residentOrderService.setPacked(residentOrderId, packed);
+    await this.residentOrderService.setLineItemPacked(
+      residentOrderId,
+      lineItemId,
+      packed,
+    );
 
     const refreshed = await this.residentOrderService.findSubmittedForCycle(
       orderCycleId,
@@ -150,10 +168,12 @@ export class PackingService {
       residentOrderId: order.id,
       sequenceNumber: index + 1,
       items: order.lineItems.map((lineItem) => ({
+        lineItemId: lineItem.id,
         itemVariantId: lineItem.itemVariantId,
         name: lineItem.itemVariant.name,
         unit: lineItem.itemVariant.unit,
         quantity: lineItem.quantity,
+        packed: lineItem.packedAt !== null,
       })),
       packed: order.packedAt !== null,
     }));

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import type { ItemCategory, ResidentOrder } from '@bulkbasket/shared-types';
+import type { ItemCategory, ItemVariant, ResidentOrder } from '@bulkbasket/shared-types';
 import { getCurrentOrder, listItemCategories, upsertOrderItem } from '../api';
 
 function daysRemaining(cutoffAt: string): number {
@@ -28,7 +28,9 @@ export default function HomeScreen() {
       setOrder(currentOrder);
       const seeded: Record<string, number> = {};
       for (const li of currentOrder.lineItems) {
-        seeded[li.itemVariantId] = li.quantity;
+        // API may return decimal columns as numeric strings — cast explicitly
+        // (same convention already used for bid price fields).
+        seeded[li.itemVariantId] = Number(li.quantity);
       }
       setQuantities(seeded);
     } catch (err) {
@@ -42,9 +44,14 @@ export default function HomeScreen() {
     refresh();
   }, [refresh]);
 
-  function changeQuantity(itemVariantId: string, delta: number) {
+  function changeQuantity(variant: ItemVariant, direction: 1 | -1) {
+    const itemVariantId = variant.id;
+    const step = Number(variant.step);
     setQuantities((prev) => {
-      const next = Math.max(0, (prev[itemVariantId] ?? 0) + delta);
+      const rawNext = (prev[itemVariantId] ?? 0) + direction * step;
+      // Round to guard against float drift from repeated fractional steps
+      // (e.g. 0.1 + 0.1 + 0.1 !== 0.3 in floating point).
+      const next = Math.max(0, Math.round(rawNext * 1000) / 1000);
       const priorRequest = requestChains.current[itemVariantId] ?? Promise.resolve();
       requestChains.current[itemVariantId] = priorRequest
         .then(() => upsertOrderItem(itemVariantId, next))
@@ -91,7 +98,7 @@ export default function HomeScreen() {
                 <View style={styles.stepper}>
                   <TouchableOpacity
                     testID={`decrement-${variant.id}`}
-                    onPress={() => changeQuantity(variant.id, -1)}
+                    onPress={() => changeQuantity(variant, -1)}
                     style={styles.stepButton}
                   >
                     <Text style={styles.stepButtonText}>-</Text>
@@ -101,7 +108,7 @@ export default function HomeScreen() {
                   </Text>
                   <TouchableOpacity
                     testID={`increment-${variant.id}`}
-                    onPress={() => changeQuantity(variant.id, 1)}
+                    onPress={() => changeQuantity(variant, 1)}
                     style={styles.stepButton}
                   >
                     <Text style={styles.stepButtonText}>+</Text>
