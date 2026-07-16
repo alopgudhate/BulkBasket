@@ -49,9 +49,21 @@ export class OrderCycleService {
     }
 
     const now = new Date();
+    let year = now.getFullYear();
+    let monthIndex = now.getMonth();
+    // If this month's cutoff day has already passed, the nearest upcoming
+    // cutoff is next month's, not a past date this month.
+    if (society.cutoffDayOfMonth < now.getDate()) {
+      monthIndex += 1;
+      if (monthIndex > 11) {
+        monthIndex = 0;
+        year += 1;
+      }
+    }
+
     return this.orderCycleRepository.save(
       this.orderCycleRepository.create(
-        this.buildCycle(dto.societyId, society.cutoffDayOfMonth, now.getFullYear(), now.getMonth()),
+        this.buildCycle(dto.societyId, society.cutoffDayOfMonth, year, monthIndex),
       ),
     );
   }
