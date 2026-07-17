@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import type { ItemCategory, ItemVariant, ResidentOrder } from '@bulkbasket/shared-types';
 import { getCurrentOrder, listItemCategories, upsertOrderItem } from '../api';
 
@@ -14,6 +14,8 @@ export default function HomeScreen() {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [gatedMessage, setGatedMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
 
   // One promise chain per variant so rapid taps hit the server in order,
   // instead of two concurrent requests racing and overwriting each other.
@@ -61,6 +63,19 @@ export default function HomeScreen() {
     });
   }
 
+  const filteredCategories = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return categories
+      .filter((category) => !selectedCategoryId || category.id === selectedCategoryId)
+      .map((category) => ({
+        ...category,
+        variants: category.variants.filter((variant) =>
+          variant.name.toLowerCase().includes(query),
+        ),
+      }))
+      .filter((category) => category.variants.length > 0);
+  }, [categories, searchQuery, selectedCategoryId]);
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -84,9 +99,38 @@ export default function HomeScreen() {
           {daysRemaining(order.orderCycle.cutoffAt)} days left to close this month&apos;s order
         </Text>
       )}
+      <TextInput
+        testID="catalog-search"
+        style={styles.search}
+        placeholder="Search items…"
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+      />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
+        <TouchableOpacity
+          testID="category-chip-all"
+          style={[styles.chip, selectedCategoryId === null && styles.chipSelected]}
+          onPress={() => setSelectedCategoryId(null)}
+        >
+          <Text style={[styles.chipText, selectedCategoryId === null && styles.chipTextSelected]}>All</Text>
+        </TouchableOpacity>
+        {categories.map((category) => (
+          <TouchableOpacity
+            key={category.id}
+            testID={`category-chip-${category.id}`}
+            style={[styles.chip, selectedCategoryId === category.id && styles.chipSelected]}
+            onPress={() => setSelectedCategoryId(category.id)}
+          >
+            <Text style={[styles.chipText, selectedCategoryId === category.id && styles.chipTextSelected]}>
+              {category.name}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
       <FlatList
-        data={categories}
+        data={filteredCategories}
         keyExtractor={(item) => item.id}
+        ListEmptyComponent={<Text style={styles.gatedText}>No items match your search.</Text>}
         renderItem={({ item: category }) => (
           <View style={styles.categoryBlock}>
             <Text style={styles.categoryName}>{category.name}</Text>
@@ -128,6 +172,12 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   gatedText: { textAlign: 'center', color: '#666' },
   cutoff: { fontWeight: '600', marginBottom: 12, color: '#2563eb' },
+  search: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 10, marginBottom: 10 },
+  chipRow: { marginBottom: 12, flexGrow: 0 },
+  chip: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#e5e7eb', marginRight: 8 },
+  chipSelected: { backgroundColor: '#2563eb' },
+  chipText: { color: '#333', fontSize: 13, fontWeight: '600' },
+  chipTextSelected: { color: '#fff' },
   categoryBlock: { marginBottom: 16 },
   categoryName: { fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
   variantRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
