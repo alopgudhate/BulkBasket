@@ -15,6 +15,11 @@ export enum ItemUnit {
   DOZEN = 'dozen',
 }
 
+export enum ItemVariantStatus {
+  ACTIVE = 'active',
+  INACTIVE = 'inactive',
+}
+
 @Entity('item_variants')
 export class ItemVariant {
   @PrimaryGeneratedColumn('uuid')
@@ -39,6 +44,15 @@ export class ItemVariant {
   // 250g multiples, always 1 for `piece` (enforced in ItemVariantService).
   @Column({ type: 'decimal', precision: 6, scale: 3, default: 1 })
   step: number;
+
+  // Inactive items are hidden from residents/vendors but kept around so
+  // historic orders/bids that reference them stay intact — retire, don't delete.
+  @Column({
+    type: 'enum',
+    enum: ItemVariantStatus,
+    default: ItemVariantStatus.ACTIVE,
+  })
+  status: ItemVariantStatus;
 
   @CreateDateColumn()
   createdAt: Date;

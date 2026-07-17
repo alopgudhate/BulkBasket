@@ -1,11 +1,14 @@
 export type ItemUnit = 'kg' | 'piece' | 'liter' | 'dozen';
 
+export type ItemVariantStatus = 'active' | 'inactive';
+
 export interface ItemVariant {
   id: string;
   categoryId: string;
   name: string;
   unit: ItemUnit;
   step: number;
+  status: ItemVariantStatus;
   createdAt: string;
 }
 
@@ -29,4 +32,6 @@ export interface CreateItemVariantRequest {
   step: number;
 }
 
-export type UpdateItemVariantRequest = Partial<CreateItemVariantRequest>;
+export type UpdateItemVariantRequest = Partial<CreateItemVariantRequest> & {
+  status?: ItemVariantStatus;
+};

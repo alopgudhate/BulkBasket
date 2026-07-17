@@ -21,6 +21,7 @@ import type {
   Society,
   SocietyOnboardingRequest,
   SuperAdminLoginRequest,
+  UpdateItemVariantRequest,
   UpdateSocietyRequest,
   Vendor,
   VendorSignupRequest,
@@ -96,7 +97,7 @@ export function updateSociety(id: string, payload: UpdateSocietyRequest) {
 }
 
 export function listItemCategories() {
-  return request<ItemCategory[]>('/item-categories');
+  return request<ItemCategory[]>('/item-categories?includeInactive=true');
 }
 
 export function createItemCategory(payload: CreateItemCategoryRequest) {
@@ -109,6 +110,13 @@ export function createItemCategory(payload: CreateItemCategoryRequest) {
 export function createItemVariant(payload: CreateItemVariantRequest) {
   return request<ItemVariant>('/item-variants', {
     method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateItemVariant(id: string, payload: UpdateItemVariantRequest) {
+  return request<ItemVariant>(`/item-variants/${id}`, {
+    method: 'PATCH',
     body: JSON.stringify(payload),
   });
 }

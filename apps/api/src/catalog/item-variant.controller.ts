@@ -29,9 +29,13 @@ export class ItemVariantController {
   }
 
   // Readable by any authenticated role — residents browse the catalog too.
+  // Only admin's catalog page ever passes includeInactive=true.
   @Get()
-  findAll(@Query('categoryId') categoryId?: string) {
-    return this.variantService.findAll(categoryId);
+  findAll(
+    @Query('categoryId') categoryId?: string,
+    @Query('includeInactive') includeInactive?: string,
+  ) {
+    return this.variantService.findAll(categoryId, includeInactive === 'true');
   }
 
   @Get(':id')

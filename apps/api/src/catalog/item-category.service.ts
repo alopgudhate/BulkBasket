@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { CreateItemCategoryDto } from './dto/create-item-category.dto';
 import { UpdateItemCategoryDto } from './dto/update-item-category.dto';
 import { ItemCategory } from './entities/item-category.entity';
+import { ItemVariantStatus } from './entities/item-variant.entity';
 
 @Injectable()
 export class ItemCategoryService {
@@ -16,11 +17,23 @@ export class ItemCategoryService {
     return this.categoryRepository.save(this.categoryRepository.create(dto));
   }
 
-  findAll(): Promise<ItemCategory[]> {
-    return this.categoryRepository.find({
+  // Residents/vendors only ever see active variants nested under each
+  // category; admin's catalog page passes includeInactive=true to manage
+  // retired ones too.
+  async findAll(includeInactive?: boolean): Promise<ItemCategory[]> {
+    const categories = await this.categoryRepository.find({
       relations: { variants: true },
       order: { name: 'ASC' },
     });
+    if (includeInactive) {
+      return categories;
+    }
+    return categories.map((category) => ({
+      ...category,
+      variants: category.variants.filter(
+        (variant) => variant.status === ItemVariantStatus.ACTIVE,
+      ),
+    }));
   }
 
   async findOne(id: string): Promise<ItemCategory> {
