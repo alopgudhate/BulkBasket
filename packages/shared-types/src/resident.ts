@@ -1,4 +1,4 @@
-export type FlatMappingStatus = 'pending_approval' | 'approved';
+export type FlatMappingStatus = 'pending_approval' | 'approved' | 'unmapped';
 
 export interface Flat {
   id: string;
@@ -7,15 +7,27 @@ export interface Flat {
   status: 'active' | 'inactive';
 }
 
+export interface DuplicateFlatWarning {
+  flatNumber: string;
+  residentName: string;
+  status: FlatMappingStatus;
+}
+
 export interface Resident {
   id: string;
-  flatId: string;
-  flat?: Flat & { society?: { id: string; name: string } };
+  flatId: string | null;
+  flat?: (Flat & { society?: { id: string; name: string } }) | null;
   name: string;
   mobile: string;
   email: string;
   flatMappingStatus: FlatMappingStatus;
+  duplicateFlatWarning?: DuplicateFlatWarning[];
   createdAt: string;
+}
+
+export interface SelectFlatRequest {
+  societyId: string;
+  flatNumber: string;
 }
 
 export interface SignupResidentRequest {

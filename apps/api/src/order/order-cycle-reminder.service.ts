@@ -83,8 +83,10 @@ export class OrderCycleReminderService {
     });
 
     for (const resident of residents) {
+      // Non-null: the query above filtered to APPROVED residents only, who
+      // always have a flat (only UNMAPPED residents have a null flatId).
       const order = await this.orderRepository.findOne({
-        where: { flatId: resident.flatId, orderCycleId: cycle.id },
+        where: { flatId: resident.flatId!, orderCycleId: cycle.id },
         relations: { lineItems: { itemVariant: true } },
       });
 

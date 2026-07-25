@@ -11,6 +11,7 @@ import { Flat } from './flat.entity';
 export enum FlatMappingStatus {
   PENDING_APPROVAL = 'pending_approval',
   APPROVED = 'approved',
+  UNMAPPED = 'unmapped',
 }
 
 @Entity('residents')
@@ -18,12 +19,14 @@ export class Resident {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @OneToOne(() => Flat, { onDelete: 'CASCADE' })
+  // Nullable — an unmapped resident (see FlatMappingStatus.UNMAPPED) keeps
+  // their account but has no current flat until they select one again.
+  @OneToOne(() => Flat, { onDelete: 'CASCADE', nullable: true })
   @JoinColumn({ name: 'flatId' })
-  flat: Flat;
+  flat: Flat | null;
 
-  @Column({ unique: true })
-  flatId: string;
+  @Column({ unique: true, nullable: true })
+  flatId: string | null;
 
   @Column()
   name: string;
