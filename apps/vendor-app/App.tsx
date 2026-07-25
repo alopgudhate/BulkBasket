@@ -15,6 +15,7 @@ import LiveBidsScreen from './src/screens/LiveBidsScreen';
 import BidDetailsScreen from './src/screens/BidDetailsScreen';
 import PackingListScreen from './src/screens/PackingListScreen';
 import PackingDetailScreen from './src/screens/PackingDetailScreen';
+import ProfileScreen from './src/screens/ProfileScreen';
 
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const LiveBidsStack = createNativeStackNavigator<LiveBidsStackParamList>();
@@ -53,6 +54,7 @@ function MainNavigator() {
     <MainTabs.Navigator screenOptions={{ headerShown: false }}>
       <MainTabs.Screen name="LiveBidsTab" component={LiveBidsNavigator} options={{ title: 'Live Bids' }} />
       <MainTabs.Screen name="PackingTab" component={PackingNavigator} options={{ title: 'Packing' }} />
+      <MainTabs.Screen name="ProfileTab" component={ProfileScreen} options={{ title: 'Profile' }} />
     </MainTabs.Navigator>
   );
 }

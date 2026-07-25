@@ -2,10 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { ItemCategory, ItemUnit } from '@bulkbasket/shared-types';
-import { createItemCategory, createItemVariant, getToken, listItemCategories } from '@/lib/api';
+import type { ItemCategory, ItemUnit, ItemVariant } from '@bulkbasket/shared-types';
+import { createItemCategory, createItemVariant, getToken, listItemCategories, updateItemVariant } from '@/lib/api';
 
 const UNIT_OPTIONS: ItemUnit[] = ['kg', 'piece', 'liter', 'dozen'];
+
+type VariantEditForm = { name: string; unit: ItemUnit; step: string };
+
+function toVariantEditForm(variant: ItemVariant): VariantEditForm {
+  return { name: variant.name, unit: variant.unit, step: String(Number(variant.step)) };
+}
 
 export default function AdminCatalogPage() {
   const router = useRouter();
@@ -23,6 +29,10 @@ export default function AdminCatalogPage() {
     step: string;
   }>({ categoryId: '', name: '', unit: 'kg', step: '1' });
   const [submittingVariant, setSubmittingVariant] = useState(false);
+
+  const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<VariantEditForm | null>(null);
+  const [savingVariantId, setSavingVariantId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!getToken()) {
@@ -76,6 +86,48 @@ export default function AdminCatalogPage() {
       setError(err instanceof Error ? err.message : 'Failed to create variant');
     } finally {
       setSubmittingVariant(false);
+    }
+  }
+
+  function startEditVariant(variant: ItemVariant) {
+    setEditingVariantId(variant.id);
+    setEditForm(toVariantEditForm(variant));
+  }
+
+  function cancelEditVariant() {
+    setEditingVariantId(null);
+    setEditForm(null);
+  }
+
+  async function saveEditVariant(id: string) {
+    if (!editForm) return;
+    setSavingVariantId(id);
+    try {
+      await updateItemVariant(id, {
+        name: editForm.name,
+        unit: editForm.unit,
+        step: editForm.unit === 'piece' ? 1 : Number(editForm.step),
+      });
+      cancelEditVariant();
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update variant');
+    } finally {
+      setSavingVariantId(null);
+    }
+  }
+
+  async function toggleVariantStatus(variant: ItemVariant) {
+    setSavingVariantId(variant.id);
+    try {
+      await updateItemVariant(variant.id, {
+        status: variant.status === 'active' ? 'inactive' : 'active',
+      });
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update variant');
+    } finally {
+      setSavingVariantId(null);
     }
   }
 
@@ -165,18 +217,94 @@ export default function AdminCatalogPage() {
                   <th style={{ textAlign: 'left' }}>Variant</th>
                   <th style={{ textAlign: 'left' }}>Unit</th>
                   <th style={{ textAlign: 'left' }}>Order in multiples of</th>
+                  <th style={{ textAlign: 'left' }}>Status</th>
+                  <th style={{ textAlign: 'left' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {category.variants.map((variant) => (
-                  <tr key={variant.id}>
-                    <td>{variant.name}</td>
-                    <td>{variant.unit}</td>
-                    <td>
-                      {Number(variant.step)} {variant.unit}
-                    </td>
-                  </tr>
-                ))}
+                {category.variants.map((variant) =>
+                  editingVariantId === variant.id && editForm ? (
+                    <tr key={variant.id} data-testid={`variant-row-${variant.id}`}>
+                      <td>
+                        <input
+                          data-testid={`variant-name-input-${variant.id}`}
+                          value={editForm.name}
+                          onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                        />
+                      </td>
+                      <td>
+                        <select
+                          value={editForm.unit}
+                          onChange={(e) =>
+                            setEditForm({
+                              ...editForm,
+                              unit: e.target.value as ItemUnit,
+                              step: e.target.value === 'piece' ? '1' : editForm.step,
+                            })
+                          }
+                        >
+                          {UNIT_OPTIONS.map((unit) => (
+                            <option key={unit} value={unit}>
+                              {unit}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          min={0.001}
+                          step="any"
+                          value={editForm.unit === 'piece' ? '1' : editForm.step}
+                          onChange={(e) => setEditForm({ ...editForm, step: e.target.value })}
+                          disabled={editForm.unit === 'piece'}
+                          style={{ width: 70 }}
+                        />
+                      </td>
+                      <td>{variant.status}</td>
+                      <td>
+                        <button
+                          data-testid={`variant-save-${variant.id}`}
+                          onClick={() => saveEditVariant(variant.id)}
+                          disabled={savingVariantId === variant.id}
+                        >
+                          {savingVariantId === variant.id ? 'Saving…' : 'Save'}
+                        </button>
+                        <button onClick={cancelEditVariant} disabled={savingVariantId === variant.id}>
+                          Cancel
+                        </button>
+                      </td>
+                    </tr>
+                  ) : (
+                    <tr
+                      key={variant.id}
+                      data-testid={`variant-row-${variant.id}`}
+                      style={variant.status === 'inactive' ? { color: '#999' } : undefined}
+                    >
+                      <td>
+                        {variant.name}
+                        {variant.status === 'inactive' && ' (inactive)'}
+                      </td>
+                      <td>{variant.unit}</td>
+                      <td>
+                        {Number(variant.step)} {variant.unit}
+                      </td>
+                      <td>{variant.status}</td>
+                      <td>
+                        <button data-testid={`variant-edit-${variant.id}`} onClick={() => startEditVariant(variant)}>
+                          Edit
+                        </button>
+                        <button
+                          data-testid={`variant-toggle-${variant.id}`}
+                          onClick={() => toggleVariantStatus(variant)}
+                          disabled={savingVariantId === variant.id}
+                        >
+                          {variant.status === 'active' ? 'Deactivate' : 'Activate'}
+                        </button>
+                      </td>
+                    </tr>
+                  ),
+                )}
               </tbody>
             </table>
           </div>

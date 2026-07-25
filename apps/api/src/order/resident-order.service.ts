@@ -11,6 +11,7 @@ import {
   NotificationUserType,
 } from '../notification/entities/notification.entity';
 import { NotificationsService } from '../notification/notification.service';
+import { Flat } from '../resident/entities/flat.entity';
 import {
   FlatMappingStatus,
   Resident,
@@ -41,7 +42,7 @@ export class ResidentOrderService {
 
   private async getApprovedResidentWithFlat(
     residentId: string,
-  ): Promise<Resident> {
+  ): Promise<Resident & { flatId: string; flat: Flat }> {
     const resident = await this.residentRepository.findOne({
       where: { id: residentId },
       relations: { flat: true },
@@ -49,12 +50,19 @@ export class ResidentOrderService {
     if (!resident) {
       throw new ForbiddenException('Resident not found');
     }
+    if (resident.flatMappingStatus === FlatMappingStatus.UNMAPPED) {
+      throw new ForbiddenException(
+        'Your flat mapping was removed — please select your flat again',
+      );
+    }
     if (resident.flatMappingStatus !== FlatMappingStatus.APPROVED) {
       throw new ForbiddenException(
         'Your flat mapping is still pending Super Admin approval',
       );
     }
-    return resident;
+    // Guaranteed by the status checks above — only unmapped residents (just
+    // rejected) have a null flat, and that's already handled.
+    return resident as Resident & { flatId: string; flat: Flat };
   }
 
   async getOrCreateCurrentOrder(residentId: string): Promise<ResidentOrder> {

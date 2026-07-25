@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -28,9 +29,10 @@ export class ItemCategoryController {
   }
 
   // Readable by any authenticated role — residents browse the catalog too.
+  // Only admin's catalog page ever passes includeInactive=true.
   @Get()
-  findAll() {
-    return this.categoryService.findAll();
+  findAll(@Query('includeInactive') includeInactive?: string) {
+    return this.categoryService.findAll(includeInactive === 'true');
   }
 
   @Get(':id')

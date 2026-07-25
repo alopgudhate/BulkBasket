@@ -35,6 +35,15 @@ export class VendorController {
     return this.vendorService.findAll();
   }
 
+  // Overrides the class-level super_admin requirement — this is a vendor
+  // self-service action, not an admin one. Declared before ':id' so Nest
+  // doesn't match 'me' as an :id param.
+  @Roles('vendor')
+  @Get('me')
+  findMe(@CurrentUser() user: JwtPayload) {
+    return this.vendorService.findOne(user.sub);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.vendorService.findOne(id);

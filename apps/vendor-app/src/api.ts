@@ -6,6 +6,7 @@ import type {
   PackingOrderItem,
   RequestVendorOtpRequest,
   RequestVendorOtpResponse,
+  Vendor,
   VendorAuthResponse,
   VerifyVendorOtpRequest,
 } from '@bulkbasket/shared-types';
@@ -88,6 +89,10 @@ export function submitBid(orderCycleId: string) {
 
 export function listMyClosedBids() {
   return request<Bid[]>('/bids');
+}
+
+export function getMyProfile() {
+  return request<Vendor>('/vendors/me');
 }
 
 export function updatePushToken(pushToken: string) {

@@ -12,18 +12,17 @@ import type { JwtPayload } from '../auth/auth.service';
 import { Society } from '../society/entities/society.entity';
 import { LoginResidentDto } from './dto/login-resident.dto';
 import { SignupResidentDto } from './dto/signup-resident.dto';
-import { Flat } from './entities/flat.entity';
 import { Resident } from './entities/resident.entity';
+import { ResidentService } from './resident.service';
 
 @Injectable()
 export class ResidentAuthService {
   constructor(
     @InjectRepository(Resident)
     private readonly residentRepository: Repository<Resident>,
-    @InjectRepository(Flat)
-    private readonly flatRepository: Repository<Flat>,
     @InjectRepository(Society)
     private readonly societyRepository: Repository<Society>,
+    private readonly residentService: ResidentService,
     private readonly jwtService: JwtService,
   ) {}
 
@@ -44,27 +43,10 @@ export class ResidentAuthService {
       );
     }
 
-    let flat = await this.flatRepository.findOne({
-      where: { societyId: dto.societyId, flatNumber: dto.flatNumber },
-    });
-
-    if (flat) {
-      const existingResident = await this.residentRepository.findOne({
-        where: { flatId: flat.id },
-      });
-      if (existingResident) {
-        throw new BadRequestException(
-          `Flat ${dto.flatNumber} in this society is already registered to another resident`,
-        );
-      }
-    } else {
-      flat = await this.flatRepository.save(
-        this.flatRepository.create({
-          societyId: dto.societyId,
-          flatNumber: dto.flatNumber,
-        }),
-      );
-    }
+    const flat = await this.residentService.claimFlat(
+      dto.societyId,
+      dto.flatNumber,
+    );
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
     const resident = await this.residentRepository.save(

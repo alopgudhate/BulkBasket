@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateItemVariantDto } from './dto/create-item-variant.dto';
 import { UpdateItemVariantDto } from './dto/update-item-variant.dto';
-import { ItemUnit, ItemVariant } from './entities/item-variant.entity';
+import { ItemUnit, ItemVariant, ItemVariantStatus } from './entities/item-variant.entity';
 
 @Injectable()
 export class ItemVariantService {
@@ -21,9 +21,14 @@ export class ItemVariantService {
     );
   }
 
-  findAll(categoryId?: string): Promise<ItemVariant[]> {
+  // Residents/vendors only ever see active items; admin's catalog page passes
+  // includeInactive=true to manage retired ones too.
+  findAll(categoryId?: string, includeInactive?: boolean): Promise<ItemVariant[]> {
     return this.variantRepository.find({
-      where: categoryId ? { categoryId } : {},
+      where: {
+        ...(categoryId ? { categoryId } : {}),
+        ...(includeInactive ? {} : { status: ItemVariantStatus.ACTIVE }),
+      },
       order: { name: 'ASC' },
     });
   }
