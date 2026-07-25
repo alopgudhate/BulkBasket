@@ -24,4 +24,5 @@ export type PackingStackParamList = {
 export type MainTabParamList = {
   LiveBidsTab: undefined;
   PackingTab: undefined;
+  ProfileTab: undefined;
 };
