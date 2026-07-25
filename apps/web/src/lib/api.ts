@@ -214,6 +214,12 @@ export function rejectFlatMapping(id: string) {
   });
 }
 
+export function unmapFlatMapping(id: string) {
+  return request<Resident>(`/residents/${id}/unmap-flat`, {
+    method: 'POST',
+  });
+}
+
 export function listOrderCycles(societyId: string) {
   return request<OrderCycle[]>(`/order-cycles?societyId=${societyId}`);
 }
