@@ -3,8 +3,10 @@ import type {
   CreateSocietyOnboardingRequestRequest,
   ItemCategory,
   LoginResidentRequest,
+  Resident,
   ResidentAuthResponse,
   ResidentOrder,
+  SelectFlatRequest,
   SignupResidentRequest,
   Society,
   SocietyOnboardingRequest,
@@ -96,5 +98,12 @@ export function updatePushToken(pushToken: string) {
   return request<void>('/residents/me/push-token', {
     method: 'PUT',
     body: JSON.stringify({ pushToken }),
+  });
+}
+
+export function selectFlat(payload: SelectFlatRequest) {
+  return request<Resident>('/residents/me/select-flat', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
   });
 }
